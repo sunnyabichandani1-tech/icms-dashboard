@@ -59,15 +59,15 @@
   .chip.warn{background:var(--warnBg);border-color:#f0dba5}
   .chip.edit{background:var(--bg);border:1px solid var(--line3)}
 
-  .scroll{overflow:auto;border:1px solid var(--line2);border-radius:7px;max-height:74vh;background:var(--bg)}
+  .scroll{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line2);border-radius:7px;background:var(--bg)}
   table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
   th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 9px;
         text-align:right;font-variant-numeric:tabular-nums}
   th{font-weight:600;text-align:center;background:var(--bg3);color:var(--ink2);
-     font-size:10.5px;text-transform:uppercase;letter-spacing:.035em;position:sticky;z-index:3;white-space:normal}
-  thead tr:first-child th{top:0;height:24px;font-size:10px;background:var(--bg3);
+     font-size:10.5px;text-transform:uppercase;letter-spacing:.035em;z-index:3;white-space:normal}
+  thead tr:first-child th{height:24px;font-size:10px;background:var(--bg3);
                           border-bottom:1px solid var(--line2);letter-spacing:.09em;color:var(--mute)}
-  thead tr:nth-child(2) th{top:24px;border-bottom:1px solid var(--line2)}
+  thead tr:nth-child(2) th{border-bottom:1px solid var(--line2)}
   .grp{border-left:1px solid var(--line2)}
   td.grp{border-left:1px solid var(--line2)}
   .tl{text-align:left}
@@ -99,8 +99,7 @@
   tr.excl .cName::after{content:" excl.";font-size:9.5px;font-style:normal;letter-spacing:.04em;
                         color:var(--mute);border:1px solid var(--line2);border-radius:3px;padding:0 4px;margin-left:6px}
 
-  tfoot td{position:sticky;bottom:0;background:var(--bg3);font-weight:600;z-index:2;
-           border-top:1px solid var(--line2)}
+  tfoot td{background:var(--bg3);font-weight:600;border-top:1px solid var(--line2)}
   tfoot .cName{z-index:4;background:var(--bg3);font-style:normal}
   tfoot tr:first-child td{border-top:1px solid var(--line3)}
 
@@ -186,8 +185,8 @@
             <tr>
               <th class="cName">&nbsp;</th>
               <th class="cDesc">&nbsp;</th>
-              <th class="grp" colspan="8">Month Initial Projections</th>
-              <th class="grp" colspan="8">Month Actual Projections, based on results</th>
+              <th class="grp" colspan="7">Month Initial Projections</th>
+              <th class="grp" colspan="7">Month Actual Projections, based on results</th>
               <th class="grp" colspan="6">Actual</th>
               <th class="grp" colspan="6">Max</th>
             </tr>
@@ -202,7 +201,6 @@
               <th>Rs Mn</th>
               <th>Rs/Sub this Scheme</th>
               <th>Rs/Sub for Circle</th>
-              <th>Projected Gross/MNP</th>
 
               <th class="grp">Gross/MNP per Scheme</th>
               <th>Eligible %</th>
@@ -211,7 +209,6 @@
               <th>Rs Mn</th>
               <th>Rs/Sub this Scheme</th>
               <th>Rs/Sub for Circle</th>
-              <th>Projected Gross/MNP</th>
 
               <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
               <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
@@ -223,7 +220,7 @@
       </div>
 
       <div class="note">
-        <b>Denominator.</b> Projected Gross/MNP is a straight sum of all 14 scheme volumes, exactly as the source Excel does it. Boosters sit inside Overall MNP and the FR 399 rows are a subset of the CC and GT schemes, so the circle total is gross and not de duplicated.<br>
+        <b>Denominator.</b> Projected Gross/MNP sits in the card above, since the Excel repeats one value down every row. It is a straight sum of all 14 scheme volumes, exactly as the source Excel does it. Boosters sit inside Overall MNP and the FR 399 rows are a subset of the CC and GT schemes, so the circle total is gross and not de duplicated.<br>
         <b>Boosters.</b> Booster 2 and Booster 3, marked excl., are left out of the fleet column totals to avoid double counting the overlapping periods.<br>
         <b>Derived volumes.</b> Booster 3, FR 399 CC and FR 399 GT follow from other rows. Type a value to override, clear the cell to restore the formula.
       </div>
@@ -254,7 +251,7 @@
         <tr><td>Rs Mn</td><td><code>Rate/Eligible Sub &times; Eligible Gross/MNP</code></td></tr>
         <tr><td>Rs/Sub this Scheme</td><td><code>Rs Mn &divide; Gross/MNP per Scheme</code></td></tr>
         <tr><td>Rs/Sub for Circle</td><td><code>Rs Mn &divide; Projected Gross/MNP</code></td></tr>
-        <tr><td>Projected Gross/MNP</td><td><code>Sum of Gross/MNP across all 14 rows</code></td></tr>
+        <tr><td>Projected Gross/MNP</td><td><code>Sum of Gross/MNP across all 14 rows</code>. Shown as a card at the top, not repeated down the grid</td></tr>
         <tr><td>Within or Over the Budget</td><td><code>Total Rs/Sub for Circle &minus; Approved Budget</code></td></tr>
         <tr><td>Benchmark gap</td><td><code>Fleet column total &minus; Benchmark</code></td></tr>
         <tr><td>Utilisation</td><td><code>Actual column total &divide; Max column total</code></td></tr>
@@ -423,9 +420,9 @@ function renderCards(T){
       <div class="val ${dS>0?"v-neg":"v-pos"}">${dS>0?"+":""}${inr(dS)}</div>
       <div class="foot">${dP>0?"+":""}${dP.toFixed(1)}% against plan</div></div>
     <div class="card">
-      <div class="lab">Circle volume, actual</div>
+      <div class="lab">Projected Gross/MNP, circle</div>
       <div class="val ${dV<0?"v-neg":"v-pos"}">${inr(T.aVol)}</div>
-      <div class="foot">Plan ${inr(T.pVol)}</div></div>`;
+      <div class="foot">Actual. Initial projection ${inr(T.pVol)}</div></div>`;
 }
 
 function buildBody(){
@@ -439,11 +436,11 @@ function buildBody(){
       <td><input class="num pct" type="number" value="${s.p_elig}" onchange="setVal(${i},'p_elig',this.value)"></td>
       <td id="o${i}peg" class="dim"></td>
       <td><input class="num pct" type="number" value="${s.p_rate}" onchange="setVal(${i},'p_rate',this.value)"></td>
-      <td id="o${i}prs"></td><td id="o${i}prss" class="dim"></td><td id="o${i}prsc"></td><td id="o${i}pvol" class="dim"></td>
+      <td id="o${i}prs"></td><td id="o${i}prss" class="dim"></td><td id="o${i}prsc"></td>
       <td class="grp"><input class="num" id="i${i}av" type="number" value="${d?"":s.a_vol}" onchange="setVal(${i},'a_ovr',this.value)"></td>
       <td id="o${i}ael" class="dim"></td><td id="o${i}aeg" class="dim"></td>
       <td><input class="num pct" type="number" value="${s.a_rate}" onchange="setVal(${i},'a_rate',this.value)"></td>
-      <td id="o${i}ars"></td><td id="o${i}arss" class="dim"></td><td id="o${i}arsc"></td><td id="o${i}avol" class="dim"></td>
+      <td id="o${i}ars"></td><td id="o${i}arss" class="dim"></td><td id="o${i}arsc"></td>
       ${fl(s.act,"act")}${fl(s.max,"max")}</tr>`;
   }).join("");
 }
@@ -458,11 +455,9 @@ function refreshBody(T){
     set("o"+i+"peg", inr(s.p_eg), "dim");
     set("o"+i+"prs", inr(s.p_rs));
     set("o"+i+"prss", inr(s.p_rss), "dim");
-    set("o"+i+"pvol", inr(T.pVol), "dim");
     set("o"+i+"ael", s.a_elig+"%", "dim");
     set("o"+i+"aeg", inr(s.a_eg), "dim");
     set("o"+i+"arss", inr(s.a_rss), "dim");
-    set("o"+i+"avol", inr(T.aVol), "dim");
 
     /* conditional formatting, actual spend against plan, 5% band */
     const drift = s.p_rs ? (s.a_rs-s.p_rs)/s.p_rs*100 : 0;
@@ -481,25 +476,25 @@ function buildFoot(){
     <tr>
       <td class="cName">Total</td><td class="cDesc"></td>
       <td class="grp" id="fpvol"></td><td></td><td></td><td></td>
-      <td id="fpspend" class="hi"></td><td></td><td id="fpcir" class="hi"></td><td></td>
+      <td id="fpspend" class="hi"></td><td></td><td id="fpcir" class="hi"></td>
       <td class="grp" id="favol"></td><td></td><td></td><td></td>
-      <td id="faspend" class="hi"></td><td></td><td id="facir" class="hi"></td><td></td>
+      <td id="faspend" class="hi"></td><td></td><td id="facir" class="hi"></td>
       ${six("fact")}${six("fmax")}</tr>
     <tr>
       <td class="cName">Approved Budget, Rs/Sub</td><td class="cDesc"></td>
       <td class="grp"></td><td colspan="5"></td>
-      <td><input class="num pct" id="budget" type="number" value="${S.approvedBudget}" onchange="setBudget(this.value)"></td><td></td>
+      <td><input class="num pct" id="budget" type="number" value="${S.approvedBudget}" onchange="setBudget(this.value)"></td>
       <td class="grp"></td><td colspan="5"></td>
-      <td id="fbud2"></td><td></td>
+      <td id="fbud2"></td>
       <td class="grp" colspan="12"></td></tr>
     <tr>
       <td class="cName">Within or Over the Budget</td><td class="cDesc"></td>
-      <td class="grp"></td><td colspan="5"></td><td id="fpgap"></td><td></td>
-      <td class="grp"></td><td colspan="5"></td><td id="fagap"></td><td></td>
+      <td class="grp"></td><td colspan="5"></td><td id="fpgap"></td>
+      <td class="grp"></td><td colspan="5"></td><td id="fagap"></td>
       ${six("fab")}${six("fmb")}</tr>
     <tr>
       <td class="cName">Utilisation, Actual against Max</td><td class="cDesc"></td>
-      <td class="grp" colspan="16"></td>
+      <td class="grp" colspan="14"></td>
       ${six("fut")}
       <td class="grp" colspan="6" style="text-align:left;font-weight:400;color:var(--mute)">Headroom left against ceiling</td></tr>`;
 }
@@ -578,20 +573,20 @@ function resetAll(){
 
 function exportExcel(){
   const T=compute();
-  const h1=["","","Month Initial Projections","","","","","","","","Month Actual Projections","","","","","","","","Actual","","","","","","Max","","","","",""];
+  const h1=["","","Month Initial Projections","","","","","","","Month Actual Projections","","","","","","","Actual","","","","","","Max","","","","",""];
   const h2=["Scheme Name","Scheme Details",
-    "Gross/MNP per Scheme","Eligible %","Eligible Gross/MNP","Rate/Eligible Sub","Rs Mn","Rs/Sub this Scheme","Rs/Sub for Circle","Projected Gross/MNP",
-    "Gross/MNP per Scheme","Eligible %","Eligible Gross/MNP","Rate/Eligible Sub","Rs Mn","Rs/Sub this Scheme","Rs/Sub for Circle","Projected Gross/MNP",
+    "Gross/MNP per Scheme","Eligible %","Eligible Gross/MNP","Rate/Eligible Sub","Rs Mn","Rs/Sub this Scheme","Rs/Sub for Circle",
+    "Gross/MNP per Scheme","Eligible %","Eligible Gross/MNP","Rate/Eligible Sub","Rs Mn","Rs/Sub this Scheme","Rs/Sub for Circle",
     ...FLEETS,...FLEETS];
   const rows=S.schemes.map(s=>[s.name,s.details,
-    s.p_vol,s.p_elig/100,Math.round(s.p_eg),s.p_rate,Math.round(s.p_rs),Math.round(s.p_rss),Math.round(s.p_rsc),T.pVol,
-    s.a_vol,s.a_elig/100,Math.round(s.a_eg),s.a_rate,Math.round(s.a_rs),Math.round(s.a_rss),Math.round(s.a_rsc),T.aVol,
+    s.p_vol,s.p_elig/100,Math.round(s.p_eg),s.p_rate,Math.round(s.p_rs),Math.round(s.p_rss),Math.round(s.p_rsc),
+    s.a_vol,s.a_elig/100,Math.round(s.a_eg),s.a_rate,Math.round(s.a_rs),Math.round(s.a_rss),Math.round(s.a_rsc),
     ...s.act,...s.max]);
   const foot=[
-    ["Total","",T.pVol,"","","",Math.round(T.pSpend),"",+T.pCircle.toFixed(2),"",T.aVol,"","","",Math.round(T.aSpend),"",+T.aCircle.toFixed(2),"",...T.act,...T.max],
-    ["Approved Budget, Rs/Sub","","","","","","","",S.approvedBudget,"","","","","","","",S.approvedBudget,""],
-    ["Within or Over the Budget","","","","","","","",+(T.pCircle-S.approvedBudget).toFixed(2),"","","","","","","",+(T.aCircle-S.approvedBudget).toFixed(2),"",...T.actB,...T.maxB],
-    ["Utilisation, Actual against Max","","","","","","","","","","","","","","","","","",...T.util.map(v=>Math.round(v)/100)]
+    ["Total","",T.pVol,"","","",Math.round(T.pSpend),"",+T.pCircle.toFixed(2),T.aVol,"","","",Math.round(T.aSpend),"",+T.aCircle.toFixed(2),...T.act,...T.max],
+    ["Approved Budget, Rs/Sub","","","","","","","",S.approvedBudget,"","","","","","",S.approvedBudget],
+    ["Within or Over the Budget","","","","","","","",+(T.pCircle-S.approvedBudget).toFixed(2),"","","","","","",+(T.aCircle-S.approvedBudget).toFixed(2),...T.actB,...T.maxB],
+    ["Utilisation, Actual against Max","","","","","","","","","","","","","","",...T.util.map(v=>Math.round(v)/100)]
   ];
   const wb=XLSX.utils.book_new();
   const ws=XLSX.utils.aoa_to_sheet([h1,h2,...rows,[],...foot]);
