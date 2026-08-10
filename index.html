@@ -45,6 +45,10 @@
   .card.alert .val{color:var(--neg)}
   .card.okay .val{color:var(--pos)}
   .v-neg{color:var(--neg)} .v-pos{color:var(--pos)}
+  .card .foot .d{font-weight:600;margin-left:5px;padding:1px 5px;border-radius:3px;font-size:11px}
+  .d.up{color:var(--neg);background:var(--negBg)}
+  .d.dn{color:var(--pos);background:var(--posBg)}
+  .d.flat{color:var(--mute);background:var(--bg3)}
 
   .sect{margin-bottom:18px}
   .sect-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:9px;flex-wrap:wrap}
@@ -266,6 +270,15 @@
       </table>
       <p>Type in these cells to override. Clear the cell and the formula takes over again.</p>
 
+      <h2>The percentage chips on the cards</h2>
+      <p>The three comparison cards carry a small percentage showing how far actual has moved from plan. An up arrow in red means the number moved the wrong way. A down arrow in green means it moved the right way.</p>
+      <table>
+        <tr><th style="width:230px">Card</th><th>Percentage is against</th></tr>
+        <tr><td>Total spend, actual</td><td>Planned spend. Red when spending more than planned</td></tr>
+        <tr><td>Cost per sub, actual against plan</td><td>Planned cost per sub. Red when it has risen</td></tr>
+        <tr><td>Projected Gross/MNP, circle</td><td>Initial projected volume. Red when volume has fallen, since less volume raises cost per sub</td></tr>
+      </table>
+
       <h2>When a cell turns colour</h2>
       <table>
         <tr><th style="width:230px">Cell</th><th>Rule</th></tr>
@@ -401,28 +414,42 @@ const set=(id,v,c)=>{ const e=document.getElementById(id); if(!e) return; e.text
 
 function renderCards(T){
   const pG=T.pCircle-S.approvedBudget, aG=T.aCircle-S.approvedBudget;
-  const dS=T.aSpend-T.pSpend, dP=T.pSpend?dS/T.pSpend*100:0, dV=T.aVol-T.pVol;
+  const dS=T.aSpend-T.pSpend, dV=T.aVol-T.pVol, dC=T.aCircle-T.pCircle;
+  const pc=(a,b)=> b ? (a-b)/b*100 : 0;
+
+  /* delta chip. overIsBad flips the colour, since more spend is bad
+     but more volume is good. */
+  const chip=(v, overIsBad=true)=>{
+    const s = Math.abs(v)<0.05 ? "flat" : ((v>0)===overIsBad ? "up" : "dn");
+    const arrow = Math.abs(v)<0.05 ? "" : (v>0 ? "\u25b2 " : "\u25bc ");
+    return `<span class="d ${s}">${arrow}${v>0?"+":""}${v.toFixed(1)}%</span>`;
+  };
+
   document.getElementById("cards").innerHTML=`
     <div class="card ${aG>0?"alert":"okay"}">
       <div class="lab">Actual Rs/Sub against budget</div>
       <div class="val">${aG>0?"+":""}${inr2(aG)}</div>
       <div class="foot">Rs ${inr2(T.aCircle)} against approved Rs ${inr2(S.approvedBudget)}</div></div>
+
     <div class="card ${pG>0?"alert":"okay"}">
       <div class="lab">Planned Rs/Sub against budget</div>
       <div class="val">${pG>0?"+":""}${inr2(pG)}</div>
-      <div class="foot">Rs ${inr2(T.pCircle)} planned cost per sub</div></div>
+      <div class="foot">Rs ${inr2(T.pCircle)} against approved Rs ${inr2(S.approvedBudget)}</div></div>
+
     <div class="card">
       <div class="lab">Total spend, actual</div>
-      <div class="val">${inr(T.aSpend)}</div>
-      <div class="foot">Plan ${inr(T.pSpend)}</div></div>
+      <div class="val ${dS>0?"v-neg":"v-pos"}">${inr(T.aSpend)}</div>
+      <div class="foot">Plan ${inr(T.pSpend)} ${chip(pc(T.aSpend,T.pSpend))}</div></div>
+
     <div class="card">
-      <div class="lab">Variance on spend</div>
-      <div class="val ${dS>0?"v-neg":"v-pos"}">${dS>0?"+":""}${inr(dS)}</div>
-      <div class="foot">${dP>0?"+":""}${dP.toFixed(1)}% against plan</div></div>
+      <div class="lab">Cost per sub, actual against plan</div>
+      <div class="val ${dC>0?"v-neg":"v-pos"}">${inr2(T.aCircle)}</div>
+      <div class="foot">Plan ${inr2(T.pCircle)} ${chip(pc(T.aCircle,T.pCircle))}</div></div>
+
     <div class="card">
       <div class="lab">Projected Gross/MNP, circle</div>
       <div class="val ${dV<0?"v-neg":"v-pos"}">${inr(T.aVol)}</div>
-      <div class="foot">Actual. Initial projection ${inr(T.pVol)}</div></div>`;
+      <div class="foot">Plan ${inr(T.pVol)} ${chip(pc(T.aVol,T.pVol), false)}</div></div>`;
 }
 
 function buildBody(){
