@@ -234,8 +234,7 @@
               <th class="cName">&nbsp;</th>
               <th class="cDesc">&nbsp;</th>
               <th class="grp" colspan="7">Planned vs. Actual</th>
-              <th class="grp" colspan="6">Actual</th>
-              <th class="grp" colspan="6">Max</th>
+              <th class="grp" colspan="6">Payout Per Fleet</th>
             </tr>
             <tr>
               <th class="cName tl">Scheme Name</th>
@@ -247,7 +246,6 @@
               <th>Rs Mn</th>
               <th>Rs/Sub this Scheme</th>
               <th>Rs/Sub for Circle</th>
-              <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
               <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
             </tr>
           </thead>
@@ -270,8 +268,6 @@
               <th class="cStat">&nbsp;</th>
               <th class="cDesc">&nbsp;</th>
               <th class="grp" colspan="7">Planned vs. Actual</th>
-              <th class="grp" colspan="6">Actual</th>
-              <th class="grp" colspan="6">Max</th>
             </tr>
             <tr>
               <th class="cSel"><input type="checkbox" id="selAll" onchange="toggleAll(this.checked)"></th>
@@ -285,8 +281,6 @@
               <th>Rs Mn</th>
               <th>Rs/Sub this Scheme</th>
               <th>Rs/Sub for Circle</th>
-              <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
-              <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
             </tr>
           </thead>
           <tbody id="bodyP"></tbody>
@@ -634,7 +628,10 @@ function buildSection(key){
   const idx = key==="A" ? sectionA() : sectionP();
   document.getElementById("body"+key).innerHTML = idx.map(i=>{
     const s=S.schemes[i], d=!!s.derived;
-    const fl=(arr,k)=>arr.map((v,f)=>`<td${f===0?' class="grp"':''}><input class="num flt" type="number" value="${v}" onchange="setFleet(${i},'${k}',${f},this.value)"></td>`).join("");
+    /* Payout Per Fleet. Read only, Actual over Max. Section 2 does not carry it. */
+    const fl = key==="A"
+      ? FLEETS.map((f,k)=>`<td${k===0?' class="grp stk"':' class="stk"'} id="pf${i}_${k}"></td>`).join("")
+      : "";
     const lead = key==="P"
       ? `<td class="cSel"><input type="checkbox" id="s${i}" onchange="toggleSel(${i},this.checked)"></td>
          <td class="cName2">${s.name}<span class="rmk" id="rm${i}"></span></td>
@@ -650,7 +647,7 @@ function buildSection(key){
       <td class="stk" id="c${i}rs"></td>
       <td class="stk" id="c${i}rss"></td>
       <td class="stk" id="c${i}rsc"></td>
-      ${fl(s.act,"act")}${fl(s.max,"max")}</tr>`;
+      ${fl}</tr>`;
   }).join("");
   buildFoot(key);
 }
@@ -674,6 +671,14 @@ function refreshSection(key,T){
       el.innerHTML = stack(inr2(s.a_rsc), inr2(s.p_rsc), s.a_rsc, s.p_rsc, true);
       el.className = "stk " + band(T.aCircle ? s.a_rsc/T.aCircle*100 : 0);
     }
+    if(key==="A"){
+      FLEETS.forEach((f,k)=>{
+        const a=s.act[k]||0, m=s.max[k]||0;
+        set2("pf"+i+"_"+k, (a===0 && m===0)
+          ? `<div class="v1">\u2013</div>`
+          : stack(inr(a), inr(m), a, m, true));
+      });
+    }
     if(key==="P"){
       const st=STATUS[i];
       set2("st"+i, `<span class="pill ${STAT_CLASS[st]}">${STAT_LABEL[st]}</span>`+
@@ -689,30 +694,30 @@ function refreshSection(key,T){
 }
 
 function buildFoot(key){
-  const six=p=>FLEETS.map((f,i)=>`<td${i===0?' class="grp"':''} id="${key}${p}${i}"></td>`).join("");
+  const six=p=>FLEETS.map((f,i)=>`<td${i===0?' class="grp stk"':' class="stk"'} id="${key}${p}${i}"></td>`).join("");
   const lead = key==="P"
     ? t=>`<td class="cSel"></td><td class="cName2">${t}</td><td class="cStat"></td><td class="cDesc"></td>`
     : t=>`<td class="cName">${t}</td><td class="cDesc"></td>`;
+  const A = key==="A";
   document.getElementById("foot"+key).innerHTML=`
     <tr>
       ${lead("Total")}
       <td class="grp stk" id="${key}fvol"></td><td></td><td></td><td></td>
       <td class="stk" id="${key}fspend"></td><td></td><td class="stk" id="${key}fcir"></td>
-      ${six("fact")}${six("fmax")}</tr>
+      ${A?six("fpay"):""}</tr>
     <tr>
       ${lead("Approved Budget, Rs/Sub")}
       <td class="grp"></td><td colspan="5"></td>
-      <td>${key==="A"?`<input class="num pct" id="budget" type="number" value="${S.approvedBudget}" onchange="setBudget(this.value)">`:`<span id="Pbud"></span>`}</td>
-      <td class="grp" colspan="12"></td></tr>
+      <td>${A?`<input class="num pct" id="budget" type="number" value="${S.approvedBudget}" onchange="setBudget(this.value)">`:`<span id="Pbud"></span>`}</td>
+      ${A?'<td class="grp" colspan="6"></td>':""}</tr>
     <tr>
       ${lead("Within or Over the Budget")}
       <td class="grp"></td><td colspan="5"></td><td class="stk" id="${key}fgap"></td>
-      ${six("fab")}${six("fmb")}</tr>
-    <tr>
+      ${A?six("fben"):""}</tr>
+    ${A?`<tr>
       ${lead("Utilisation, Actual against Max")}
       <td class="grp" colspan="7"></td>
-      ${six("fut")}
-      <td class="grp" colspan="6" style="text-align:left;font-weight:400;color:var(--mute)">Headroom left against ceiling</td></tr>`;
+      ${FLEETS.map((f,i)=>`<td${i===0?' class="grp"':''} id="${key}fut${i}"></td>`).join("")}</tr>`:""}`;
 }
 
 function refreshFoot(key,T){
@@ -720,21 +725,27 @@ function refreshFoot(key,T){
   set2(key+"fvol",   stack(inr(T.aVol),     inr(T.pVol),     T.aVol,   T.pVol,   false));
   set2(key+"fspend", stack(inr(T.aSpend),   inr(T.pSpend),   T.aSpend, T.pSpend, true));
   set2(key+"fcir",   stack(inr2(T.aCircle), inr2(T.pCircle), T.aCircle,T.pCircle,true));
-  if(key==="P") set("Pbud", inr2(S.approvedBudget));
+  if(key==="P"){ set("Pbud", inr2(S.approvedBudget)); }
   const gapEl=document.getElementById(key+"fgap");
   if(gapEl){
     gapEl.innerHTML = `<div class="v1">${aG>0?"+":""}${inr2(aG)}</div>`+
                       `<div class="v2">${pG>0?"+":""}${inr2(pG)} ${tchip(aG,pG,true)}</div>`;
     gapEl.className = "stk " + (aG>0?"alert":"good");
   }
+  if(key!=="A") return;
   FLEETS.forEach((f,i)=>{
     const g0=i===0?"grp ":"";
-    set(key+"fact"+i,inr(T.act[i]),g0.trim());
-    set(key+"fmax"+i,inr(T.max[i]),g0.trim());
-    set(key+"fab"+i,(T.actB[i]>0?"+":"")+inr(T.actB[i]), g0+(T.actB[i]<0?"alert":""));
-    set(key+"fmb"+i,(T.maxB[i]>0?"+":"")+inr(T.maxB[i]), g0+(T.maxB[i]<0?"alert":""));
+    set2(key+"fpay"+i, stack(inr(T.act[i]), inr(T.max[i]), T.act[i], T.max[i], true));
+    const el=document.getElementById(key+"fpay"+i); if(el) el.className=g0+"stk";
+    const ab=T.actB[i], mb=T.maxB[i];
+    const bEl=document.getElementById(key+"fben"+i);
+    if(bEl){
+      bEl.innerHTML = `<div class="v1">${ab>0?"+":""}${inr(ab)}</div>`+
+                      `<div class="v2">${mb>0?"+":""}${inr(mb)}</div>`;
+      bEl.className = g0+"stk "+(ab<0?"alert":"");
+    }
     const u=T.util[i];
-    set(key+"fut"+i,u.toFixed(0)+"%", g0+(u>85?"alert":(u>=70?"warn":"")));
+    set(key+"fut"+i, u.toFixed(0)+"%", g0+(u>85?"alert":(u>=70?"warn":"")));
   });
 }
 
@@ -808,7 +819,6 @@ function adminAct(action){
 
 function setBudget(v){ S.approvedBudget=parseFloat(v)||0; calc(); }
 function setBench(v){ S.benchmark=parseFloat(v)||0; calc(); }
-function setFleet(i,k,f,v){ S.schemes[i][k][f]=parseFloat(v)||0; calc(); }
 function setVal(i,k,v){
   if(STATUS[i]==="pending") return;
   const s=S.schemes[i];
