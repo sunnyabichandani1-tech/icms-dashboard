@@ -646,8 +646,8 @@ function buildSection(key){
       : `<td class="cName">${s.name}</td><td class="cDesc">${s.details}</td>`;
     return `<tr id="row${i}" class="${s.excl?"excl":""}">
       ${lead}
-      <td class="grp stk"><input class="num" id="i${i}pv" type="number" value="${d?"":s.p_vol}" onchange="setVal(${i},'p_ovr',this.value)"><div class="v2" id="u${i}pv"></div></td>
-      <td class="stk"><input class="num pct" id="i${i}pe" type="number" value="${s.p_elig}" onchange="setVal(${i},'p_elig',this.value)"><div class="v2" id="u${i}pe"></div></td>
+      <td class="grp stk"><input class="num" id="i${i}pv" type="number" value="${d?"":s.p_vol}" onchange="setVal(${i},'p_ovr',this.value)">${key==="A"?`<div class="v2" id="u${i}pv"></div>`:""}</td>
+      <td class="stk"><input class="num pct" id="i${i}pe" type="number" value="${s.p_elig}" onchange="setVal(${i},'p_elig',this.value)">${key==="A"?`<div class="v2" id="u${i}pe"></div>`:""}</td>
       <td class="stk" id="c${i}eg"></td>
       <td class="stk" id="c${i}rate"></td>
       <td class="stk" id="c${i}rs"></td>
@@ -665,17 +665,30 @@ function refreshSection(key,T){
       const pv=document.getElementById("i"+i+"pv");
       if(pv && s.p_ovr==null && document.activeElement!==pv) pv.placeholder=inr(s.p_vol);
     }
-    set2("u"+i+"pv", inr(s.a_vol) + " " + tchip(s.a_vol, s.p_vol, false));
-    set2("u"+i+"pe", s.a_elig + "% " + tchip(s.a_elig, s.p_elig, true));
-    set2("c"+i+"eg",   stack(inr(s.a_eg),   inr(s.p_eg),   s.a_eg,   s.p_eg,   false));
-    set2("c"+i+"rate", stack(inr(s.a_rate), inr(s.p_rate), s.a_rate, s.p_rate, true));
-    set2("c"+i+"rs",   stack(inr(s.a_rs),   inr(s.p_rs),   s.a_rs,   s.p_rs,   true));
-    set2("c"+i+"rss",  stack(inr(s.a_rss),  inr(s.p_rss),  s.a_rss,  s.p_rss,  true));
+    const one = v => `<div class="v1">${v}</div>`;
+    if(key==="A"){
+      set2("u"+i+"pv", inr(s.a_vol) + " " + tchip(s.a_vol, s.p_vol, false));
+      set2("u"+i+"pe", s.a_elig + "% " + tchip(s.a_elig, s.p_elig, true));
+      set2("c"+i+"eg",   stack(inr(s.a_eg),   inr(s.p_eg),   s.a_eg,   s.p_eg,   false));
+      set2("c"+i+"rate", stack(inr(s.a_rate), inr(s.p_rate), s.a_rate, s.p_rate, true));
+      set2("c"+i+"rs",   stack(inr(s.a_rs),   inr(s.p_rs),   s.a_rs,   s.p_rs,   true));
+      set2("c"+i+"rss",  stack(inr(s.a_rss),  inr(s.p_rss),  s.a_rss,  s.p_rss,  true));
+    } else {
+      /* not live yet, so only the Initial value is meaningful */
+      set2("c"+i+"eg",   one(inr(s.p_eg)));
+      set2("c"+i+"rate", one(inr(s.p_rate)));
+      set2("c"+i+"rs",   one(inr(s.p_rs)));
+      set2("c"+i+"rss",  one(inr(s.p_rss)));
+    }
     const band = p => p>12 ? "alert" : (p>=8 ? "warn" : "");
     const el=document.getElementById("c"+i+"rsc");
     if(el){
-      el.innerHTML = stack(inr2(s.a_rsc), inr2(s.p_rsc), s.a_rsc, s.p_rsc, true);
-      el.className = "stk " + band(T.aCircle ? s.a_rsc/T.aCircle*100 : 0);
+      el.innerHTML = key==="A"
+        ? stack(inr2(s.a_rsc), inr2(s.p_rsc), s.a_rsc, s.p_rsc, true)
+        : one(inr2(s.p_rsc));
+      el.className = "stk " + band(key==="A"
+        ? (T.aCircle ? s.a_rsc/T.aCircle*100 : 0)
+        : (T.pCircle ? s.p_rsc/T.pCircle*100 : 0));
     }
     if(key==="A"){
       FLEETS.forEach((f,k)=>{
@@ -728,15 +741,23 @@ function buildFoot(key){
 
 function refreshFoot(key,T){
   const pG=T.pCircle-S.approvedBudget, aG=T.aCircle-S.approvedBudget;
-  set2(key+"fvol",   stack(inr(T.aVol),     inr(T.pVol),     T.aVol,   T.pVol,   false));
-  set2(key+"fspend", stack(inr(T.aSpend),   inr(T.pSpend),   T.aSpend, T.pSpend, true));
-  set2(key+"fcir",   stack(inr2(T.aCircle), inr2(T.pCircle), T.aCircle,T.pCircle,true));
-  if(key==="P"){ set("Pbud", inr2(S.approvedBudget)); }
+  const one = v => `<div class="v1">${v}</div>`;
+  if(key==="A"){
+    set2(key+"fvol",   stack(inr(T.aVol),     inr(T.pVol),     T.aVol,   T.pVol,   false));
+    set2(key+"fspend", stack(inr(T.aSpend),   inr(T.pSpend),   T.aSpend, T.pSpend, true));
+    set2(key+"fcir",   stack(inr2(T.aCircle), inr2(T.pCircle), T.aCircle,T.pCircle,true));
+  } else {
+    set2(key+"fvol",   one(inr(T.pVol)));
+    set2(key+"fspend", one(inr(T.pSpend)));
+    set2(key+"fcir",   one(inr2(T.pCircle)));
+    set("Pbud", inr2(S.approvedBudget));
+  }
   const gapEl=document.getElementById(key+"fgap");
   if(gapEl){
-    gapEl.innerHTML = `<div class="v1">${aG>0?"+":""}${inr2(aG)}</div>`+
-                      `<div class="v2">${pG>0?"+":""}${inr2(pG)} ${tchip(aG,pG,true)}</div>`;
-    gapEl.className = "stk " + (aG>0?"alert":"good");
+    gapEl.innerHTML = key==="A"
+      ? `<div class="v1">${aG>0?"+":""}${inr2(aG)}</div><div class="v2">${pG>0?"+":""}${inr2(pG)} ${tchip(aG,pG,true)}</div>`
+      : one((pG>0?"+":"")+inr2(pG));
+    gapEl.className = "stk " + ((key==="A"?aG:pG)>0 ? "alert" : "good");
   }
   if(key!=="A") return;
   FLEETS.forEach((f,i)=>{
