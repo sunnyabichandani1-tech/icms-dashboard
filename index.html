@@ -27,6 +27,36 @@
   .tools button{font:12px/1 inherit;padding:8px 13px;margin-left:6px;background:var(--bg);
                 border:1px solid var(--line2);border-radius:5px;cursor:pointer;color:var(--ink2)}
   .tools button:hover{background:var(--bg3);border-color:var(--line3);color:var(--ink)}
+  .tools select{font:12px/1 inherit;padding:8px 10px;background:var(--bg);border:1px solid var(--line2);
+                border-radius:5px;cursor:pointer;color:var(--ink);font-weight:500}
+  .tools select:hover{border-color:var(--line3)}
+  .cnt{font-weight:400;color:var(--mute);text-transform:none;letter-spacing:0;margin-left:6px}
+  .cSel{width:34px;text-align:center}
+  th.cSel,td.cSel{border-right:1px solid var(--line)}
+  .cName2{position:sticky;left:34px;z-index:2;background:var(--bg);min-width:200px;max-width:200px;
+          white-space:normal;font-weight:500;text-align:left}
+  thead .cName2{z-index:5;background:var(--bg3)}
+  .cStat{min-width:132px;text-align:left;border-right:1px solid var(--line2)}
+  .pill{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.03em;
+        padding:2px 7px;border-radius:10px;border:1px solid;white-space:nowrap}
+  .p-draft{color:var(--ink2);background:var(--bg3);border-color:var(--line2)}
+  .p-pend{color:var(--warn);background:var(--warnBg);border-color:#f0dba5}
+  .p-rej{color:var(--neg);background:var(--negBg);border-color:#f5c6c2}
+  .p-appr{color:var(--pos);background:var(--posBg);border-color:#bbe8cd}
+  .ref{display:block;font-size:10px;color:var(--mute);margin-top:3px}
+  .rmk{display:block;font-size:10.5px;color:var(--neg);margin-top:3px;white-space:normal;font-weight:400}
+  .lock input.num{background:var(--bg3);color:var(--mute);pointer-events:none;border-style:dashed}
+  .cta{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+       margin-top:10px;padding:11px 13px;border:1px solid var(--line);border-radius:7px;background:var(--bg2)}
+  .cta-msg{font-size:12px;color:var(--ink2)}
+  .cta-btns button{font:12px/1 inherit;font-weight:500;padding:9px 15px;margin-left:6px;
+                   border-radius:5px;cursor:pointer;border:1px solid var(--line2);background:var(--bg);color:var(--ink2)}
+  .cta-btns button:disabled{opacity:.42;cursor:not-allowed}
+  .cta-btns button.pri:not(:disabled){background:var(--ink);border-color:var(--ink);color:#fff}
+  .cta-btns button.ok:not(:disabled){color:var(--pos);border-color:#bbe8cd;background:var(--posBg)}
+  .cta-btns button.no:not(:disabled){color:var(--neg);border-color:#f5c6c2;background:var(--negBg)}
+  tr.pending td{background:#fffdf6}
+  tr.rejected td{background:#fffafa}
 
   .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line2);margin-bottom:18px}
   .tabs button{font:13px/1 inherit;font-weight:500;padding:11px 16px;background:none;border:none;
@@ -94,6 +124,10 @@
   input.num:focus{outline:none;border-color:var(--ink2);box-shadow:0 0 0 2px rgba(28,30,33,.07)}
   input.pct{width:54px} input.flt{width:48px}
 
+  td.stk{padding:5px 9px;line-height:1.25}
+  .v1{font-weight:600;color:var(--ink)}
+  .v2{font-size:10.5px;color:var(--mute);margin-top:2px;white-space:nowrap}
+  .v2 .d{font-weight:600;margin-left:4px;padding:0 3px;border-radius:2px;font-size:10px}
   td.hi{font-weight:600}
   td.alert{background:var(--negBg);color:var(--neg);font-weight:600}
   td.good{background:var(--posBg);color:var(--pos);font-weight:600}
@@ -144,6 +178,11 @@
       <div class="sub">Circle level incentive planning. Initial projections against actual trending projections.</div>
     </div>
     <div class="tools">
+      <select id="monthSel" onchange="loadMonth(this.value)"></select>
+      <select id="roleSel" onchange="setRole(this.value)">
+        <option value="user">View: Circle User</option>
+        <option value="admin">View: Circle Admin</option>
+      </select>
       <button onclick="toggleDesc()" id="descBtn">Hide descriptions</button>
       <button onclick="exportExcel()">Export to Excel</button>
       <button onclick="window.print()">Print</button>
@@ -162,7 +201,7 @@
 
     <div class="sect">
       <div class="sect-head">
-        <span class="sect-title">Spend per scheme, projected against actual</span>
+        <span class="sect-title">Rs/Sub for Circle per scheme, projected against actual</span>
         <span class="legend">
           <span class="key"><span class="chip" style="background:#c9ced3;border-color:#c9ced3"></span>Projected</span>
           <span class="key"><span class="chip" style="background:#2f3438;border-color:#2f3438"></span>Actual</span>
@@ -182,22 +221,25 @@
         <span class="legend">Benchmark Rs/Sub
           <input class="num pct" id="bench" type="number" value="164" onchange="setBench(this.value)"></span>
       </div>
+    </div>
 
-      <div class="scroll" id="scrollBox">
-        <table id="grid">
+    <div class="sect">
+      <div class="sect-head">
+        <span class="sect-title">Section 1. Schemes approved and active <span class="cnt" id="cntA"></span></span>
+      </div>
+      <div class="scroll" id="scrollA">
+        <table id="gridA">
           <thead>
             <tr>
               <th class="cName">&nbsp;</th>
               <th class="cDesc">&nbsp;</th>
-              <th class="grp" colspan="7">Month Initial Projections</th>
-              <th class="grp" colspan="7">Month Actual Projections, based on results</th>
+              <th class="grp" colspan="7">Planned vs. Actual</th>
               <th class="grp" colspan="6">Actual</th>
               <th class="grp" colspan="6">Max</th>
             </tr>
             <tr>
               <th class="cName tl">Scheme Name</th>
               <th class="cDesc tl">Scheme Details</th>
-
               <th class="grp">Gross/MNP per Scheme</th>
               <th>Eligible %</th>
               <th>Eligible Gross/MNP</th>
@@ -205,29 +247,71 @@
               <th>Rs Mn</th>
               <th>Rs/Sub this Scheme</th>
               <th>Rs/Sub for Circle</th>
-
-              <th class="grp">Gross/MNP per Scheme</th>
-              <th>Eligible %</th>
-              <th>Eligible Gross/MNP</th>
-              <th>Rate/Eligible Sub</th>
-              <th>Rs Mn</th>
-              <th>Rs/Sub this Scheme</th>
-              <th>Rs/Sub for Circle</th>
-
               <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
               <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
             </tr>
           </thead>
-          <tbody id="body"></tbody>
-          <tfoot id="foot"></tfoot>
+          <tbody id="bodyA"></tbody>
+          <tfoot id="footA"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-head">
+        <span class="sect-title">Section 2. Not yet approved <span class="cnt" id="cntP"></span></span>
+      </div>
+      <div class="scroll" id="scrollP">
+        <table id="gridP">
+          <thead>
+            <tr>
+              <th class="cSel">&nbsp;</th>
+              <th class="cName2">&nbsp;</th>
+              <th class="cStat">&nbsp;</th>
+              <th class="cDesc">&nbsp;</th>
+              <th class="grp" colspan="7">Planned vs. Actual</th>
+              <th class="grp" colspan="6">Actual</th>
+              <th class="grp" colspan="6">Max</th>
+            </tr>
+            <tr>
+              <th class="cSel"><input type="checkbox" id="selAll" onchange="toggleAll(this.checked)"></th>
+              <th class="cName2 tl">Scheme Name</th>
+              <th class="cStat">Status</th>
+              <th class="cDesc tl">Scheme Details</th>
+              <th class="grp">Gross/MNP per Scheme</th>
+              <th>Eligible %</th>
+              <th>Eligible Gross/MNP</th>
+              <th>Rate/Eligible Sub</th>
+              <th>Rs Mn</th>
+              <th>Rs/Sub this Scheme</th>
+              <th>Rs/Sub for Circle</th>
+              <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
+              <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
+            </tr>
+          </thead>
+          <tbody id="bodyP"></tbody>
+          <tfoot id="footP"></tfoot>
         </table>
       </div>
 
-      <div class="note">
-        <b>Denominator.</b> Projected Gross/MNP sits in the card above, since the Excel repeats one value down every row. It is a straight sum of all 14 scheme volumes, exactly as the source Excel does it. Boosters sit inside Overall MNP and the FR 399 rows are a subset of the CC and GT schemes, so the circle total is gross and not de duplicated.<br>
-        <b>Boosters.</b> Booster 2 and Booster 3, marked excl., are left out of the fleet column totals to avoid double counting the overlapping periods.<br>
-        <b>Derived volumes.</b> Booster 3, FR 399 CC and FR 399 GT follow from other rows. Type a value to override, clear the cell to restore the formula.
+      <div class="cta">
+        <div class="cta-msg" id="ctaMsg"></div>
+        <div class="cta-btns">
+          <button class="pri" id="sendBtn" onclick="sendForApproval()" disabled>Send for Approval</button>
+          <span id="adminBtns" hidden>
+            <button class="ok" id="apprBtn" onclick="adminAct('approved')" disabled>Approve selected</button>
+            <button class="no" id="rejBtn" onclick="adminAct('rejected')" disabled>Reject selected</button>
+          </span>
+        </div>
       </div>
+    </div>
+
+    <div class="note">
+      <b>Denominator.</b> Projected Gross/MNP sits in the card above, since the Excel repeats one value down every row. It is a straight sum of all 14 scheme volumes, exactly as the source Excel does it.<br>
+      Boosters sit inside Overall MNP and the FR 399 rows are a subset of the CC and GT schemes, so the circle total is gross and not de duplicated.<br>
+      <b>Sections.</b> Each section totals against its own volume, so every table balances on its own. The cards and the chart read from Section 1 only.<br>
+      <b>Boosters.</b> Booster 2 and Booster 3, marked excl., are left out of the fleet column totals to avoid double counting the overlapping periods.<br>
+      <b>Derived volumes.</b> Booster 3, FR 399 CC and FR 399 GT follow from other rows. Type a value to override, clear the cell to restore the formula.
     </div>
   </div>
 
@@ -239,20 +323,22 @@
       <h2>Columns you can edit</h2>
       <table>
         <tr><th style="width:230px">Column</th><th style="width:110px">Block</th><th>What to put in</th></tr>
-        <tr><td>Gross/MNP per Scheme</td><td>Initial</td><td>Volume you expect that scheme to sit on</td></tr>
-        <tr><td>Eligible %</td><td>Initial</td><td>Share of the base that actually qualifies. Actual block copies this</td></tr>
-        <tr><td>Rate/Eligible Sub</td><td>Initial</td><td>Blended rupee rate you expect across the slab ladder</td></tr>
-        <tr><td>Gross/MNP and Rate</td><td>Actual</td><td>Fed by iCMS. Editable only until the live feed is wired in</td></tr>
+        <tr><td>Gross/MNP per Scheme</td><td>Initial</td><td>Volume you expect that scheme to sit on. The Actual figure sits below it in grey</td></tr>
+        <tr><td>Eligible %</td><td>Initial</td><td>Share of the base that actually qualifies. Actual copies this</td></tr>
         <tr><td>Six fleet columns</td><td>Actual, Max</td><td>Rate earned, and the top slab payable</td></tr>
         <tr><td>Approved Budget</td><td>Footer</td><td>Your approved rupees per sub</td></tr>
         <tr><td>Benchmark</td><td>Above grid</td><td>Reference payout per sub, seeded at 164</td></tr>
       </table>
 
+      <h2>How every cell is stacked</h2>
+      <p>Each cell in Planned vs. Actual carries two values. The bold black number on top is the lead value, the light grey number under it is the comparison, with an arrow and a percentage showing the trend. In Gross/MNP per Scheme and Eligible % the editable Initial value sits on top and the Actual sits below. In every other column the Actual sits on top and the Initial sits below.</p>
+
       <h2>Columns worked out by formula</h2>
       <table>
         <tr><th style="width:230px">Column</th><th>Formula</th></tr>
         <tr><td>Eligible Gross/MNP</td><td><code>Gross/MNP per Scheme &divide; Eligible %</code></td></tr>
-        <tr><td>Rs Mn</td><td><code>Rate/Eligible Sub &times; Eligible Gross/MNP</code></td></tr>
+        <tr><td>Rs Mn</td><td>Fixed source value, comes from iCMS. Not calculated</td></tr>
+        <tr><td>Rate/Eligible Sub</td><td><code>Rs Mn &divide; Eligible Gross/MNP</code></td></tr>
         <tr><td>Rs/Sub this Scheme</td><td><code>Rs Mn &divide; Gross/MNP per Scheme</code></td></tr>
         <tr><td>Rs/Sub for Circle</td><td><code>Rs Mn &divide; Projected Gross/MNP</code></td></tr>
         <tr><td>Projected Gross/MNP</td><td><code>Sum of Gross/MNP across all 14 rows</code>. Shown as a card at the top, not repeated down the grid</td></tr>
@@ -365,222 +451,433 @@ const SEED = {
 };
 
 const FLEETS = ["GT","AO/RP","ASC","US","RS","AC"];
-let S = JSON.parse(JSON.stringify(SEED));
-let chart, built = false;
 
 const inr  = n => (!n || isNaN(n)) ? "\u2013" : Math.round(n).toLocaleString("en-IN");
 const inr2 = n => (n==null || isNaN(n)) ? "\u2013" : Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const div  = (a,b) => (!b || isNaN(b)) ? 0 : a/b;
 
+/* Month presets. SEED above is the Aug 2026 base. Every other month is the
+   same 14 schemes scaled by these factors, so the numbers stay relative.
+   Replace this block with the iCMS month API when it is ready. */
+const MONTHS = [
+  { key:"2026-05", label:"May 2026", pv:0.88, pr:0.96, av:0.83, ar:0.98, budget:24 },
+  { key:"2026-06", label:"Jun 2026", pv:0.94, pr:0.99, av:0.98, ar:1.04, budget:24 },
+  { key:"2026-07", label:"Jul 2026", pv:1.06, pr:1.03, av:1.01, ar:0.97, budget:28 },
+  { key:"2026-08", label:"Aug 2026", pv:1.00, pr:1.00, av:1.00, ar:1.00, budget:26 }
+];
+let currentMonth = "2026-08";
+
+function monthData(key){
+  const m = MONTHS.find(x=>x.key===key) || MONTHS[MONTHS.length-1];
+  const d = JSON.parse(JSON.stringify(SEED));
+  d.approvedBudget = m.budget;
+
+  /* resolve the derived seed volumes first, so the frozen Rs Mn is correct */
+  const g = d.schemes;
+  ["p_vol","a_vol"].forEach(V=>{
+    const f = V==="p_vol" ? m.pv : m.av;
+    g.forEach(s=>{ if(s[V]!=null) s[V] = Math.round(s[V]*f); });
+    g[5][V]  = Math.max(0, (g[2][V]||0)-(g[3][V]||0)-(g[4][V]||0));
+    g[11][V] = Math.round((g[0][V]||0)*0.99*0.90);
+    g[12][V] = Math.round((g[1][V]||0)*0.50);
+  });
+
+  /* Rs Mn is now the fixed source value. Freeze it from the seed rate,
+     then Rate/Eligible Sub is calculated back out of it. */
+  g.forEach(s=>{
+    const pr = s.p_rate*m.pr, ar = s.a_rate*m.ar;
+    s.p_rsmn = pr * div(s.p_vol||0, (s.p_elig||0)/100);
+    s.a_rsmn = ar * div(s.a_vol||0, (s.p_elig||0)/100);
+    s.act = s.act.map(v=>Math.round(v*m.ar));
+    delete s.p_rate; delete s.a_rate;
+  });
+  return d;
+}
+
+function loadMonth(key){
+  currentMonth = key;
+  S = monthData(key);
+  built = false;
+  calc();
+}
+
+function buildMonthSelect(){
+  document.getElementById("monthSel").innerHTML =
+    MONTHS.map(m=>`<option value="${m.key}"${m.key===currentMonth?" selected":""}>${m.label}</option>`).join("");
+}
+
+let S = monthData(currentMonth);
+let chart, built = false;
+
+
 function derive(side){
-  const g=S.schemes, V = side==="p"?"p_vol":"a_vol", O = side==="p"?"p_ovr":"a_ovr";
+  const g=S.schemes, V="p_vol", O="p_ovr";
   const cc=g[0][V]||0, gt=g[1][V]||0, ov=g[2][V]||0, b1=g[3][V]||0, b2=g[4][V]||0;
   if(g[5][O]==null)  g[5][V]  = Math.max(0, ov-b1-b2);
   if(g[11][O]==null) g[11][V] = Math.round(cc*0.99*0.90);
   if(g[12][O]==null) g[12][V] = Math.round(gt*0.50);
 }
 
+/* ---------- approval state. persists across month changes ---------- */
+let STATUS={}, BATCH={}, REMARK={}, NEWAPP=[], SEL=new Set(), ROLE="user", batchSeq=0;
+
+function initStatus(){
+  STATUS={}; BATCH={}; REMARK={}; NEWAPP=[]; SEL.clear(); batchSeq=0;
+  S.schemes.forEach((s,i)=>{ STATUS[i] = i<10 ? "approved" : "draft"; });
+}
+const isAppr = i => STATUS[i]==="approved";
+function sectionA(){
+  const rest = S.schemes.map((s,i)=>i).filter(i=>isAppr(i) && !NEWAPP.includes(i));
+  return [...NEWAPP.filter(isAppr), ...rest];
+}
+function sectionP(){ return S.schemes.map((s,i)=>i).filter(i=>!isAppr(i)); }
+
+const STAT_LABEL={draft:"Draft",pending:"Pending for Approval",rejected:"Rejected",approved:"Approved"};
+const STAT_CLASS={draft:"p-draft",pending:"p-pend",rejected:"p-rej",approved:"p-appr"};
+
+/* ---------- engine ---------- */
 function compute(){
-  derive("p"); derive("a");
+  derive("p");
   const g=S.schemes;
-  let pVol=0, aVol=0;
-  g.forEach(s=>{ pVol+=(s.p_vol||0); aVol+=(s.a_vol||0); });
-  g.forEach(s=>{
-    s.p_eg=div(s.p_vol||0,(s.p_elig||0)/100); s.p_rs=(s.p_rate||0)*s.p_eg;
-    s.p_rss=div(s.p_rs,s.p_vol||0); s.p_rsc=div(s.p_rs,pVol);
-    s.a_elig=s.p_elig;
-    s.a_eg=div(s.a_vol||0,(s.a_elig||0)/100); s.a_rs=(s.a_rate||0)*s.a_eg;
-    s.a_rss=div(s.a_rs,s.a_vol||0); s.a_rsc=div(s.a_rs,aVol);
+  const idxA=sectionA(), idxP=sectionP();
+
+  const volOf = idx => {
+    let pVol=0,aVol=0;
+    idx.forEach(i=>{ pVol+=(g[i].p_vol||0); aVol+=(g[i].a_vol||0); });
+    return {pVol,aVol};
+  };
+  const vA=volOf(idxA), vP=volOf(idxP);
+
+  g.forEach((s,i)=>{
+    const v = isAppr(i) ? vA : vP;
+    s.p_rs  = s.p_rsmn;
+    s.a_rs  = s.a_rsmn;
+    s.p_eg  = div(s.p_vol||0,(s.p_elig||0)/100);
+    s.p_rate= div(s.p_rs, s.p_eg);
+    s.p_rss = div(s.p_rs, s.p_vol||0);
+    s.p_rsc = div(s.p_rs, v.pVol);
+    s.a_elig= s.p_elig;
+    s.a_eg  = div(s.a_vol||0,(s.a_elig||0)/100);
+    s.a_rate= div(s.a_rs, s.a_eg);
+    s.a_rss = div(s.a_rs, s.a_vol||0);
+    s.a_rsc = div(s.a_rs, v.aVol);
   });
-  const T={ pVol,aVol,
-    pSpend:g.reduce((t,s)=>t+s.p_rs,0), aSpend:g.reduce((t,s)=>t+s.a_rs,0),
-    pCircle:g.reduce((t,s)=>t+s.p_rsc,0), aCircle:g.reduce((t,s)=>t+s.a_rsc,0),
-    act:[],max:[],util:[],actB:[],maxB:[] };
-  FLEETS.forEach((f,i)=>{
-    let a=0,m=0;
-    g.forEach(s=>{ if(!s.excl){ a+=s.act[i]||0; m+=s.max[i]||0; } });
-    T.act.push(a); T.max.push(m); T.util.push(m?a/m*100:0);
-    T.actB.push(a-S.benchmark); T.maxB.push(m-S.benchmark);
-  });
-  return T;
+
+  const totals = (idx,v) => {
+    const t={ idx, pVol:v.pVol, aVol:v.aVol,
+      pSpend:idx.reduce((x,i)=>x+g[i].p_rs,0), aSpend:idx.reduce((x,i)=>x+g[i].a_rs,0),
+      pCircle:idx.reduce((x,i)=>x+g[i].p_rsc,0), aCircle:idx.reduce((x,i)=>x+g[i].a_rsc,0),
+      act:[],max:[],util:[],actB:[],maxB:[] };
+    FLEETS.forEach((f,k)=>{
+      let a=0,m=0;
+      idx.forEach(i=>{ const s=g[i]; if(!s.excl){ a+=s.act[k]||0; m+=s.max[k]||0; } });
+      t.act.push(a); t.max.push(m); t.util.push(m?a/m*100:0);
+      t.actB.push(a-S.benchmark); t.maxB.push(m-S.benchmark);
+    });
+    return t;
+  };
+  return { A: totals(idxA,vA), P: totals(idxP,vP) };
 }
 
 function calc(){
   const T=compute();
-  if(!built){ buildBody(); buildFoot(); built=true; }
-  refreshBody(T); refreshFoot(T); renderCards(T); renderChart();
+  if(!built){ buildSection("A"); buildSection("P"); built=true; }
+  refreshSection("A",T.A); refreshSection("P",T.P);
+  renderCards(T.A); renderChart(T.A); renderCta();
+  set("cntA", T.A.idx.length+" schemes"); set("cntP", T.P.idx.length+" schemes");
 }
 const set=(id,v,c)=>{ const e=document.getElementById(id); if(!e) return; e.textContent=v; if(c!==undefined) e.className=c; };
+function set2(id, html){ const e=document.getElementById(id); if(e) e.innerHTML=html; }
 
+/* ---------- cards ---------- */
 function renderCards(T){
-  const pG=T.pCircle-S.approvedBudget, aG=T.aCircle-S.approvedBudget;
+  const aG=T.aCircle-S.approvedBudget, pG=T.pCircle-S.approvedBudget;
   const dS=T.aSpend-T.pSpend, dV=T.aVol-T.pVol, dC=T.aCircle-T.pCircle;
   const pc=(a,b)=> b ? (a-b)/b*100 : 0;
-
-  /* delta chip. overIsBad flips the colour, since more spend is bad
-     but more volume is good. */
   const chip=(v, overIsBad=true)=>{
     const s = Math.abs(v)<0.05 ? "flat" : ((v>0)===overIsBad ? "up" : "dn");
     const arrow = Math.abs(v)<0.05 ? "" : (v>0 ? "\u25b2 " : "\u25bc ");
     return `<span class="d ${s}">${arrow}${v>0?"+":""}${v.toFixed(1)}%</span>`;
   };
-
   document.getElementById("cards").innerHTML=`
     <div class="card ${aG>0?"alert":"okay"}">
-      <div class="lab">Actual Rs/Sub against budget</div>
+      <div class="lab">Rs/Sub against approved Rs ${inr2(S.approvedBudget)}</div>
       <div class="val">${aG>0?"+":""}${inr2(aG)}</div>
-      <div class="foot">Rs ${inr2(T.aCircle)} against approved Rs ${inr2(S.approvedBudget)}</div></div>
-
-    <div class="card ${pG>0?"alert":"okay"}">
-      <div class="lab">Planned Rs/Sub against budget</div>
-      <div class="val">${pG>0?"+":""}${inr2(pG)}</div>
-      <div class="foot">Rs ${inr2(T.pCircle)} against approved Rs ${inr2(S.approvedBudget)}</div></div>
-
+      <div class="foot">Initial ${pG>0?"+":""}${inr2(pG)} ${chip(pc(aG,pG))}</div></div>
     <div class="card">
       <div class="lab">Total spend, actual</div>
       <div class="val ${dS>0?"v-neg":"v-pos"}">${inr(T.aSpend)}</div>
       <div class="foot">Plan ${inr(T.pSpend)} ${chip(pc(T.aSpend,T.pSpend))}</div></div>
-
     <div class="card">
       <div class="lab">Cost per sub, actual against plan</div>
       <div class="val ${dC>0?"v-neg":"v-pos"}">${inr2(T.aCircle)}</div>
       <div class="foot">Plan ${inr2(T.pCircle)} ${chip(pc(T.aCircle,T.pCircle))}</div></div>
-
     <div class="card">
       <div class="lab">Projected Gross/MNP, circle</div>
       <div class="val ${dV<0?"v-neg":"v-pos"}">${inr(T.aVol)}</div>
       <div class="foot">Plan ${inr(T.pVol)} ${chip(pc(T.aVol,T.pVol), false)}</div></div>`;
 }
 
-function buildBody(){
-  document.getElementById("body").innerHTML = S.schemes.map((s,i)=>{
-    const d=!!s.derived;
+/* ---------- table ---------- */
+function tchip(act, plan, overIsBad){
+  if(!plan) return "";
+  const p=(act-plan)/plan*100;
+  const s = Math.abs(p)<0.05 ? "flat" : ((p>0)===overIsBad ? "up" : "dn");
+  const a = Math.abs(p)<0.05 ? "" : (p>0 ? "\u25b2 " : "\u25bc ");
+  return `<span class="d ${s}">${a}${p>0?"+":""}${p.toFixed(1)}%</span>`;
+}
+function stack(top, bottom, act, plan, overIsBad){
+  return `<div class="v1">${top}</div><div class="v2">${bottom} ${tchip(act,plan,overIsBad)}</div>`;
+}
+
+function buildSection(key){
+  const idx = key==="A" ? sectionA() : sectionP();
+  document.getElementById("body"+key).innerHTML = idx.map(i=>{
+    const s=S.schemes[i], d=!!s.derived;
     const fl=(arr,k)=>arr.map((v,f)=>`<td${f===0?' class="grp"':''}><input class="num flt" type="number" value="${v}" onchange="setFleet(${i},'${k}',${f},this.value)"></td>`).join("");
-    return `<tr class="${s.excl?"excl":""}">
-      <td class="cName">${s.name}</td>
-      <td class="cDesc">${s.details}</td>
-      <td class="grp"><input class="num" id="i${i}pv" type="number" value="${d?"":s.p_vol}" onchange="setVal(${i},'p_ovr',this.value)"></td>
-      <td><input class="num pct" type="number" value="${s.p_elig}" onchange="setVal(${i},'p_elig',this.value)"></td>
-      <td id="o${i}peg" class="dim"></td>
-      <td><input class="num pct" type="number" value="${s.p_rate}" onchange="setVal(${i},'p_rate',this.value)"></td>
-      <td id="o${i}prs"></td><td id="o${i}prss" class="dim"></td><td id="o${i}prsc"></td>
-      <td class="grp"><input class="num" id="i${i}av" type="number" value="${d?"":s.a_vol}" onchange="setVal(${i},'a_ovr',this.value)"></td>
-      <td id="o${i}ael" class="dim"></td><td id="o${i}aeg" class="dim"></td>
-      <td><input class="num pct" type="number" value="${s.a_rate}" onchange="setVal(${i},'a_rate',this.value)"></td>
-      <td id="o${i}ars"></td><td id="o${i}arss" class="dim"></td><td id="o${i}arsc"></td>
+    const lead = key==="P"
+      ? `<td class="cSel"><input type="checkbox" id="s${i}" onchange="toggleSel(${i},this.checked)"></td>
+         <td class="cName2">${s.name}<span class="rmk" id="rm${i}"></span></td>
+         <td class="cStat" id="st${i}"></td>
+         <td class="cDesc">${s.details}</td>`
+      : `<td class="cName">${s.name}</td><td class="cDesc">${s.details}</td>`;
+    return `<tr id="row${i}" class="${s.excl?"excl":""}">
+      ${lead}
+      <td class="grp stk"><input class="num" id="i${i}pv" type="number" value="${d?"":s.p_vol}" onchange="setVal(${i},'p_ovr',this.value)"><div class="v2" id="u${i}pv"></div></td>
+      <td class="stk"><input class="num pct" id="i${i}pe" type="number" value="${s.p_elig}" onchange="setVal(${i},'p_elig',this.value)"><div class="v2" id="u${i}pe"></div></td>
+      <td class="stk" id="c${i}eg"></td>
+      <td class="stk" id="c${i}rate"></td>
+      <td class="stk" id="c${i}rs"></td>
+      <td class="stk" id="c${i}rss"></td>
+      <td class="stk" id="c${i}rsc"></td>
       ${fl(s.act,"act")}${fl(s.max,"max")}</tr>`;
   }).join("");
+  buildFoot(key);
 }
 
-function refreshBody(T){
-  S.schemes.forEach((s,i)=>{
+function refreshSection(key,T){
+  T.idx.forEach(i=>{
+    const s=S.schemes[i];
     if(s.derived){
-      const pv=document.getElementById("i"+i+"pv"), av=document.getElementById("i"+i+"av");
+      const pv=document.getElementById("i"+i+"pv");
       if(pv && s.p_ovr==null && document.activeElement!==pv) pv.placeholder=inr(s.p_vol);
-      if(av && s.a_ovr==null && document.activeElement!==av) av.placeholder=inr(s.a_vol);
     }
-    set("o"+i+"peg", inr(s.p_eg), "dim");
-    set("o"+i+"prs", inr(s.p_rs));
-    set("o"+i+"prss", inr(s.p_rss), "dim");
-    set("o"+i+"ael", s.a_elig+"%", "dim");
-    set("o"+i+"aeg", inr(s.a_eg), "dim");
-    set("o"+i+"arss", inr(s.a_rss), "dim");
-
-    /* conditional formatting, actual spend against plan, 5% band */
-    const drift = s.p_rs ? (s.a_rs-s.p_rs)/s.p_rs*100 : 0;
-    set("o"+i+"ars", inr(s.a_rs), drift>5?"alert":(drift<-5?"good":""));
-
-    /* conditional formatting, share of circle cost per sub carried by one scheme */
+    set2("u"+i+"pv", inr(s.a_vol) + " " + tchip(s.a_vol, s.p_vol, false));
+    set2("u"+i+"pe", s.a_elig + "% " + tchip(s.a_elig, s.p_elig, true));
+    set2("c"+i+"eg",   stack(inr(s.a_eg),   inr(s.p_eg),   s.a_eg,   s.p_eg,   false));
+    set2("c"+i+"rate", stack(inr(s.a_rate), inr(s.p_rate), s.a_rate, s.p_rate, true));
+    set2("c"+i+"rs",   stack(inr(s.a_rs),   inr(s.p_rs),   s.a_rs,   s.p_rs,   true));
+    set2("c"+i+"rss",  stack(inr(s.a_rss),  inr(s.p_rss),  s.a_rss,  s.p_rss,  true));
     const band = p => p>12 ? "alert" : (p>=8 ? "warn" : "");
-    set("o"+i+"prsc", inr(s.p_rsc), band(T.pCircle ? s.p_rsc/T.pCircle*100 : 0));
-    set("o"+i+"arsc", inr(s.a_rsc), band(T.aCircle ? s.a_rsc/T.aCircle*100 : 0));
+    const el=document.getElementById("c"+i+"rsc");
+    if(el){
+      el.innerHTML = stack(inr2(s.a_rsc), inr2(s.p_rsc), s.a_rsc, s.p_rsc, true);
+      el.className = "stk " + band(T.aCircle ? s.a_rsc/T.aCircle*100 : 0);
+    }
+    if(key==="P"){
+      const st=STATUS[i];
+      set2("st"+i, `<span class="pill ${STAT_CLASS[st]}">${STAT_LABEL[st]}</span>`+
+                   (BATCH[i] ? `<span class="ref">${BATCH[i]}</span>` : ""));
+      set2("rm"+i, st==="rejected" && REMARK[i] ? "Remark: "+REMARK[i] : "");
+      const row=document.getElementById("row"+i);
+      if(row) row.className = (S.schemes[i].excl?"excl ":"") + (st==="pending"?"pending lock":(st==="rejected"?"rejected":""));
+      const cb=document.getElementById("s"+i);
+      if(cb) cb.checked = SEL.has(i);
+    }
   });
+  refreshFoot(key,T);
 }
 
-function buildFoot(){
-  const six=p=>FLEETS.map((f,i)=>`<td${i===0?' class="grp"':''} id="${p}${i}"></td>`).join("");
-  document.getElementById("foot").innerHTML=`
+function buildFoot(key){
+  const six=p=>FLEETS.map((f,i)=>`<td${i===0?' class="grp"':''} id="${key}${p}${i}"></td>`).join("");
+  const lead = key==="P"
+    ? t=>`<td class="cSel"></td><td class="cName2">${t}</td><td class="cStat"></td><td class="cDesc"></td>`
+    : t=>`<td class="cName">${t}</td><td class="cDesc"></td>`;
+  document.getElementById("foot"+key).innerHTML=`
     <tr>
-      <td class="cName">Total</td><td class="cDesc"></td>
-      <td class="grp" id="fpvol"></td><td></td><td></td><td></td>
-      <td id="fpspend" class="hi"></td><td></td><td id="fpcir" class="hi"></td>
-      <td class="grp" id="favol"></td><td></td><td></td><td></td>
-      <td id="faspend" class="hi"></td><td></td><td id="facir" class="hi"></td>
+      ${lead("Total")}
+      <td class="grp stk" id="${key}fvol"></td><td></td><td></td><td></td>
+      <td class="stk" id="${key}fspend"></td><td></td><td class="stk" id="${key}fcir"></td>
       ${six("fact")}${six("fmax")}</tr>
     <tr>
-      <td class="cName">Approved Budget, Rs/Sub</td><td class="cDesc"></td>
+      ${lead("Approved Budget, Rs/Sub")}
       <td class="grp"></td><td colspan="5"></td>
-      <td><input class="num pct" id="budget" type="number" value="${S.approvedBudget}" onchange="setBudget(this.value)"></td>
-      <td class="grp"></td><td colspan="5"></td>
-      <td id="fbud2"></td>
+      <td>${key==="A"?`<input class="num pct" id="budget" type="number" value="${S.approvedBudget}" onchange="setBudget(this.value)">`:`<span id="Pbud"></span>`}</td>
       <td class="grp" colspan="12"></td></tr>
     <tr>
-      <td class="cName">Within or Over the Budget</td><td class="cDesc"></td>
-      <td class="grp"></td><td colspan="5"></td><td id="fpgap"></td>
-      <td class="grp"></td><td colspan="5"></td><td id="fagap"></td>
+      ${lead("Within or Over the Budget")}
+      <td class="grp"></td><td colspan="5"></td><td class="stk" id="${key}fgap"></td>
       ${six("fab")}${six("fmb")}</tr>
     <tr>
-      <td class="cName">Utilisation, Actual against Max</td><td class="cDesc"></td>
-      <td class="grp" colspan="14"></td>
+      ${lead("Utilisation, Actual against Max")}
+      <td class="grp" colspan="7"></td>
       ${six("fut")}
       <td class="grp" colspan="6" style="text-align:left;font-weight:400;color:var(--mute)">Headroom left against ceiling</td></tr>`;
 }
 
-function refreshFoot(T){
+function refreshFoot(key,T){
   const pG=T.pCircle-S.approvedBudget, aG=T.aCircle-S.approvedBudget;
-  set("fpvol",inr(T.pVol)); set("fpspend",inr(T.pSpend),"hi"); set("fpcir",inr2(T.pCircle),"hi");
-  set("favol",inr(T.aVol)); set("faspend",inr(T.aSpend),"hi"); set("facir",inr2(T.aCircle),"hi");
-  set("fbud2",inr2(S.approvedBudget));
-  set("fpgap",(pG>0?"+":"")+inr2(pG), pG>0?"alert":"good");
-  set("fagap",(aG>0?"+":"")+inr2(aG), aG>0?"alert":"good");
+  set2(key+"fvol",   stack(inr(T.aVol),     inr(T.pVol),     T.aVol,   T.pVol,   false));
+  set2(key+"fspend", stack(inr(T.aSpend),   inr(T.pSpend),   T.aSpend, T.pSpend, true));
+  set2(key+"fcir",   stack(inr2(T.aCircle), inr2(T.pCircle), T.aCircle,T.pCircle,true));
+  if(key==="P") set("Pbud", inr2(S.approvedBudget));
+  const gapEl=document.getElementById(key+"fgap");
+  if(gapEl){
+    gapEl.innerHTML = `<div class="v1">${aG>0?"+":""}${inr2(aG)}</div>`+
+                      `<div class="v2">${pG>0?"+":""}${inr2(pG)} ${tchip(aG,pG,true)}</div>`;
+    gapEl.className = "stk " + (aG>0?"alert":"good");
+  }
   FLEETS.forEach((f,i)=>{
     const g0=i===0?"grp ":"";
-    set("fact"+i,inr(T.act[i]),g0.trim());
-    set("fmax"+i,inr(T.max[i]),g0.trim());
-    set("fab"+i,(T.actB[i]>0?"+":"")+inr(T.actB[i]), g0+(T.actB[i]<0?"alert":""));
-    set("fmb"+i,(T.maxB[i]>0?"+":"")+inr(T.maxB[i]), g0+(T.maxB[i]<0?"alert":""));
+    set(key+"fact"+i,inr(T.act[i]),g0.trim());
+    set(key+"fmax"+i,inr(T.max[i]),g0.trim());
+    set(key+"fab"+i,(T.actB[i]>0?"+":"")+inr(T.actB[i]), g0+(T.actB[i]<0?"alert":""));
+    set(key+"fmb"+i,(T.maxB[i]>0?"+":"")+inr(T.maxB[i]), g0+(T.maxB[i]<0?"alert":""));
     const u=T.util[i];
-    set("fut"+i,u.toFixed(0)+"%", g0+(u>85?"alert":(u>=70?"warn":"")));
+    set(key+"fut"+i,u.toFixed(0)+"%", g0+(u>85?"alert":(u>=70?"warn":"")));
   });
+}
+
+/* ---------- approval journey ---------- */
+function setRole(r){
+  ROLE=r;
+  document.getElementById("adminBtns").hidden = (r!=="admin");
+  renderCta();
+}
+function toggleSel(i,on){ on ? SEL.add(i) : SEL.delete(i); renderCta(); }
+function toggleAll(on){
+  SEL.clear();
+  if(on) sectionP().forEach(i=>SEL.add(i));
+  sectionP().forEach(i=>{ const cb=document.getElementById("s"+i); if(cb) cb.checked=on; });
+  renderCta();
+}
+const selWith = (...st) => [...SEL].filter(i=>st.includes(STATUS[i]));
+
+function renderCta(){
+  const sendable = selWith("draft","rejected");
+  const actionable = selWith("pending");
+  const sendBtn=document.getElementById("sendBtn");
+  sendBtn.disabled = sendable.length===0;
+  sendBtn.textContent = sendable.length ? `Send for Approval (${sendable.length})` : "Send for Approval";
+  const ap=document.getElementById("apprBtn"), rj=document.getElementById("rejBtn");
+  ap.disabled = actionable.length===0; rj.disabled = actionable.length===0;
+  ap.textContent = actionable.length ? `Approve selected (${actionable.length})` : "Approve selected";
+  rj.textContent = actionable.length ? `Reject selected (${actionable.length})` : "Reject selected";
+
+  const p=sectionP();
+  const counts={draft:0,pending:0,rejected:0};
+  p.forEach(i=>counts[STATUS[i]]++);
+  const msg = ROLE==="admin"
+    ? `Circle Admin view. ${counts.pending} pending for approval. Select rows to approve or reject.`
+    : `${counts.draft} draft, ${counts.pending} pending for approval, ${counts.rejected} rejected. Select one or more schemes to send together as a single request.`;
+  set("ctaMsg", msg);
+}
+
+function nextBatch(){
+  batchSeq++;
+  return "REQ-"+currentMonth+"-"+String(batchSeq).padStart(2,"0");
+}
+
+function sendForApproval(){
+  const list=selWith("draft","rejected");
+  if(!list.length) return;
+  const ref=nextBatch();
+  list.forEach(i=>{ STATUS[i]="pending"; BATCH[i]=ref; delete REMARK[i]; });
+  SEL.clear(); const sa=document.getElementById("selAll"); if(sa) sa.checked=false;
+  built=false; calc();
+  set("ctaMsg", `${list.length} scheme${list.length>1?"s":""} sent for approval as ${ref}.`);
+}
+
+function adminAct(action){
+  const list=selWith("pending");
+  if(!list.length) return;
+  let remark="";
+  if(action==="rejected"){
+    remark = (window.prompt("Reason for rejection")||"").trim();
+    if(!remark) return;
+  }
+  list.forEach(i=>{
+    STATUS[i]=action;
+    if(action==="rejected"){ REMARK[i]=remark; }
+    else { delete REMARK[i]; NEWAPP.unshift(i); }
+  });
+  SEL.clear(); const sa=document.getElementById("selAll"); if(sa) sa.checked=false;
+  built=false; calc();
+  set("ctaMsg", `${list.length} scheme${list.length>1?"s":""} ${action==="approved"?"approved and moved to Section 1":"rejected and returned for edit"}.`);
 }
 
 function setBudget(v){ S.approvedBudget=parseFloat(v)||0; calc(); }
 function setBench(v){ S.benchmark=parseFloat(v)||0; calc(); }
 function setFleet(i,k,f,v){ S.schemes[i][k][f]=parseFloat(v)||0; calc(); }
 function setVal(i,k,v){
+  if(STATUS[i]==="pending") return;
   const s=S.schemes[i];
-  if(k==="p_ovr"||k==="a_ovr"){
-    const t=String(v).trim(), vk = k==="p_ovr"?"p_vol":"a_vol";
-    if(t===""){ s[k]=null; } else { s[k]=parseFloat(t)||0; s[vk]=s[k]; }
+  if(k==="p_ovr"){
+    const t=String(v).trim();
+    if(t===""){ s.p_ovr=null; } else { s.p_ovr=parseFloat(t)||0; s.p_vol=s.p_ovr; }
   } else { s[k]=parseFloat(v)||0; }
   calc();
 }
 
-function renderChart(){
-  const g=S.schemes;
-  const labels=g.map(s=>s.name.split(",")[0].slice(0,20));
-  const plan=g.map(s=>Math.round(s.p_rs)), act=g.map(s=>Math.round(s.a_rs));
-  if(chart){ chart.data.labels=labels; chart.data.datasets[0].data=plan; chart.data.datasets[1].data=act; chart.update(); return; }
+/* draws the actual minus projected gap above each actual bar */
+const deltaLabels = {
+  id:"deltaLabels",
+  afterDatasetsDraw(c){
+    const meta = c.getDatasetMeta(1);
+    if(!meta || meta.hidden) return;
+    const ctx = c.ctx;
+    ctx.save();
+    ctx.font = "600 10px -apple-system, Segoe UI, Roboto, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    meta.data.forEach((bar,i)=>{
+      const d = c.$deltas[i];
+      if(d==null || Math.abs(d)<0.005) return;
+      ctx.fillStyle = d>0 ? "#b42318" : "#067647";
+      ctx.fillText((d>0?"+":"\u2212")+Math.abs(d).toFixed(2), bar.x, bar.y-4);
+    });
+    ctx.restore();
+  }
+};
+
+function renderChart(T){
+  const g=S.schemes, idx=T.idx;
+  const labels=idx.map(i=>g[i].name.split(",")[0].slice(0,20));
+  const plan=idx.map(i=>+g[i].p_rsc.toFixed(2)), act=idx.map(i=>+g[i].a_rsc.toFixed(2));
+  const deltas=idx.map(i=>+(g[i].a_rsc-g[i].p_rsc).toFixed(2));
+  if(chart){
+    chart.data.labels=labels;
+    chart.data.datasets[0].data=plan;
+    chart.data.datasets[1].data=act;
+    chart.$deltas=deltas;
+    chart.update();
+    return;
+  }
   chart=new Chart(document.getElementById("cmp"),{
     type:"bar",
+    plugins:[deltaLabels],
     data:{labels,datasets:[
       {label:"Projected",data:plan,backgroundColor:"#c9ced3",borderRadius:2,barPercentage:.85},
       {label:"Actual",data:act,backgroundColor:"#2f3438",borderRadius:2,barPercentage:.85}]},
     options:{responsive:true,maintainAspectRatio:false,
+      layout:{padding:{top:14}},
       plugins:{legend:{display:false},
         tooltip:{backgroundColor:"#1c1e21",padding:9,cornerRadius:5,displayColors:false,
-          callbacks:{label:c=>c.dataset.label+"  Rs "+inr(c.parsed.y)}}},
+          callbacks:{label:c=>c.dataset.label+"  Rs "+c.parsed.y.toFixed(2)}}},
       scales:{
         x:{ticks:{autoSkip:false,maxRotation:42,minRotation:42,font:{size:10},color:"#8b9198"},
            grid:{display:false},border:{color:"#e6e8ea"}},
-        y:{beginAtZero:true,ticks:{callback:v=>inr(v),font:{size:10},color:"#8b9198"},
+        y:{beginAtZero:true,grace:"14%",
+           ticks:{callback:v=>Number(v).toFixed(2),font:{size:10},color:"#8b9198"},
            grid:{color:"#f2f4f5"},border:{display:false}}}}
   });
+  chart.$deltas=deltas;
 }
 
 function toggleDesc(){
-  const box=document.getElementById("scrollBox");
-  const off=box.classList.toggle("hideDesc");
+  const a=document.getElementById("scrollA"), p=document.getElementById("scrollP");
+  const off=a.classList.toggle("hideDesc");
+  p.classList.toggle("hideDesc", off);
   document.getElementById("descBtn").textContent = off ? "Show descriptions" : "Hide descriptions";
 }
 
@@ -593,19 +890,21 @@ function showPage(p){
 }
 
 function resetAll(){
-  S=JSON.parse(JSON.stringify(SEED)); built=false;
+  S=monthData(currentMonth); built=false;
   document.getElementById("bench").value=S.benchmark;
+  initStatus();
+  const sa=document.getElementById("selAll"); if(sa) sa.checked=false;
   calc();
 }
 
 function exportExcel(){
-  const T=compute();
+  const T=compute().A;
   const h1=["","","Month Initial Projections","","","","","","","Month Actual Projections","","","","","","","Actual","","","","","","Max","","","","",""];
-  const h2=["Scheme Name","Scheme Details",
+  const h2=["Scheme Name","Status","Scheme Details",
     "Gross/MNP per Scheme","Eligible %","Eligible Gross/MNP","Rate/Eligible Sub","Rs Mn","Rs/Sub this Scheme","Rs/Sub for Circle",
     "Gross/MNP per Scheme","Eligible %","Eligible Gross/MNP","Rate/Eligible Sub","Rs Mn","Rs/Sub this Scheme","Rs/Sub for Circle",
     ...FLEETS,...FLEETS];
-  const rows=S.schemes.map(s=>[s.name,s.details,
+  const rows=S.schemes.map((s,i)=>[s.name,STAT_LABEL[STATUS[i]],s.details,
     s.p_vol,s.p_elig/100,Math.round(s.p_eg),s.p_rate,Math.round(s.p_rs),Math.round(s.p_rss),Math.round(s.p_rsc),
     s.a_vol,s.a_elig/100,Math.round(s.a_eg),s.a_rate,Math.round(s.a_rs),Math.round(s.a_rss),Math.round(s.a_rsc),
     ...s.act,...s.max]);
@@ -617,11 +916,13 @@ function exportExcel(){
   ];
   const wb=XLSX.utils.book_new();
   const ws=XLSX.utils.aoa_to_sheet([h1,h2,...rows,[],...foot]);
-  ws["!cols"]=h2.map((x,i)=> i===0?{wch:38} : i===1?{wch:70} : {wch:15});
+  ws["!cols"]=h2.map((x,i)=> i===0?{wch:38} : i===1?{wch:20} : i===2?{wch:70} : {wch:15});
   XLSX.utils.book_append_sheet(wb,ws,"Scheme Level Summary");
   XLSX.writeFile(wb,"iCMS_Scheme_Level_Summary_"+new Date().toISOString().slice(0,10)+".xlsx");
 }
 
+buildMonthSelect();
+initStatus();
 calc();
 </script>
 </body>
