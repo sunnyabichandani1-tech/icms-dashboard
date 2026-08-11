@@ -31,12 +31,16 @@
                 border-radius:5px;cursor:pointer;color:var(--ink);font-weight:500}
   .tools select:hover{border-color:var(--line3)}
   .cnt{font-weight:400;color:var(--mute);text-transform:none;letter-spacing:0;margin-left:6px}
-  .cSel{width:34px;text-align:center}
+  .cSel{position:sticky;left:0;z-index:2;background:var(--bg);
+        width:36px;min-width:36px;max-width:36px;text-align:center}
   th.cSel,td.cSel{border-right:1px solid var(--line)}
-  .cName2{position:sticky;left:34px;z-index:2;background:var(--bg);min-width:200px;max-width:200px;
+  thead .cSel{z-index:5;background:var(--bg3)}
+  .cName2{position:sticky;left:36px;z-index:2;background:var(--bg);
+          width:190px;min-width:190px;max-width:190px;
           white-space:normal;font-weight:500;text-align:left}
   thead .cName2{z-index:5;background:var(--bg3)}
-  .cStat{min-width:132px;text-align:left;border-right:1px solid var(--line2)}
+  .cStat{width:150px;min-width:150px;max-width:150px;
+         text-align:left;border-right:1px solid var(--line2)}
   .pill{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.03em;
         padding:2px 7px;border-radius:10px;border:1px solid;white-space:nowrap}
   .p-draft{color:var(--ink2);background:var(--bg3);border-color:var(--line2)}
@@ -106,16 +110,18 @@
   td.grp{border-left:1px solid var(--line2)}
   .tl{text-align:left}
 
-  .cName{position:sticky;left:0;z-index:2;background:var(--bg);min-width:215px;max-width:215px;
+  .cName{position:sticky;left:0;z-index:2;background:var(--bg);
+         width:376px;min-width:376px;max-width:376px;
          white-space:normal;font-weight:500;text-align:left;border-right:1px solid var(--line2)}
   thead .cName{z-index:5;background:var(--bg3)}
   .cDesc{text-align:left;white-space:pre;font-size:11px;color:var(--ink2);line-height:1.5;
+         width:560px;min-width:560px;max-width:560px;
          border-right:1px solid var(--line2);vertical-align:top;padding:7px 12px}
   thead .cDesc{white-space:normal}
   .hideDesc .cDesc{display:none}
 
   tbody tr:hover td{background:var(--bg2)}
-  tbody tr:hover .cName{background:var(--bg2)}
+  tbody tr:hover .cName,tbody tr:hover .cName2,tbody tr:hover .cSel{background:var(--bg2)}
 
   input.num{width:76px;border:1px solid var(--line2);border-radius:4px;padding:3px 6px;
             font:12px/1.35 inherit;text-align:right;background:var(--bg);color:var(--ink);
@@ -138,7 +144,7 @@
                         color:var(--mute);border:1px solid var(--line2);border-radius:3px;padding:0 4px;margin-left:6px}
 
   tfoot td{background:var(--bg3);font-weight:600;border-top:1px solid var(--line2)}
-  tfoot .cName{z-index:4;background:var(--bg3);font-style:normal}
+  tfoot .cName,tfoot .cName2,tfoot .cSel{z-index:4;background:var(--bg3);font-style:normal}
   tfoot tr:first-child td{border-top:1px solid var(--line3)}
 
   .note{font-size:11.5px;color:var(--mute);margin-top:10px;line-height:1.6;max-width:1000px}
