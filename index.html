@@ -62,6 +62,41 @@
   tr.pending td{background:#fffdf6}
   tr.rejected td{background:#fffafa}
 
+  /* ---- V2 specific ---- */
+  .v2-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .v2-title{font-size:15px;font-weight:600}
+  .btn-create{font:12.5px/1 inherit;font-weight:600;padding:10px 16px;background:var(--ink);
+              color:#fff;border:1px solid var(--ink);border-radius:6px;cursor:pointer}
+  .btn-create:hover{background:#000}
+
+  .modal-back{position:fixed;inset:0;background:rgba(20,21,23,.45);z-index:50;
+              display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal-back[hidden]{display:none}
+  .modal{background:#fff;border-radius:9px;padding:20px 22px;width:100%;max-width:440px;
+         box-shadow:0 12px 40px rgba(0,0,0,.18)}
+  .modal-title{font-size:15px;font-weight:600;margin-bottom:14px}
+  .modal label{display:block;font-size:11px;font-weight:600;color:var(--ink2);
+               text-transform:uppercase;letter-spacing:.03em;margin:12px 0 5px}
+  .modal label:first-of-type{margin-top:0}
+  .modal input[type=text],.modal textarea{width:100%;border:1px solid var(--line2);border-radius:5px;
+        padding:8px 10px;font:12.5px/1.4 inherit;color:var(--ink);background:var(--bg)}
+  .modal textarea{min-height:70px;resize:vertical;white-space:pre}
+  .modal-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .modal-err{color:var(--neg);font-size:11.5px;margin-top:10px;min-height:14px}
+  .modal-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  .modal-btns button{font:12.5px/1 inherit;font-weight:500;padding:9px 15px;border-radius:5px;cursor:pointer}
+  .modal-btns .sec{background:var(--bg);border:1px solid var(--line2);color:var(--ink2)}
+  .modal-btns .pri{background:var(--ink);border:1px solid var(--ink);color:#fff}
+
+  #actTable{table-layout:fixed;width:100%}
+  #actTable td,#actTable th{white-space:normal}
+  #actTable .acName{width:20%}
+  #actTable .acDesc{width:38%}
+  #actTable .acNum{width:14%}
+  #actTable td{text-align:left;vertical-align:top}
+  #actTable td.acDesc{white-space:pre-wrap;font-size:11px;color:var(--ink2);line-height:1.5}
+  #actTable input.num{width:100%}
+
   .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line2);margin-bottom:18px}
   .tabs button{font:13px/1 inherit;font-weight:500;padding:11px 16px;background:none;border:none;
                border-bottom:2px solid transparent;cursor:pointer;color:var(--mute);margin-bottom:-1px}
@@ -199,6 +234,8 @@
   <div class="tabs">
     <button id="tab-dashboard" class="on" onclick="showPage('dashboard')">Dashboard</button>
     <button id="tab-guide" onclick="showPage('guide')">How this works</button>
+    <button id="tab-v2" onclick="showPage('v2')">Dashboard v2</button>
+    <button id="tab-actuals" onclick="showPage('actuals')">Actual Values</button>
   </div>
 
   <div class="page" id="page-dashboard">
@@ -380,6 +417,188 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       DASHBOARD V2. Self contained demo build for encouraging
+       circle adoption. User creates a scheme with only Gross/MNP
+       and Eligible %, sends it for approval, admin approves it
+       into Section 1. Rs Mn (the frozen source) is entered by
+       hand in this build, in either V2 Section 2 or the separate
+       Actual Values sheet, since there is no iCMS feed for demo
+       schemes yet.
+       ========================================================= -->
+  <div class="page" id="page-v2" hidden>
+
+    <div class="v2-head">
+      <div>
+        <div class="v2-title">Dashboard v2, demo build</div>
+        <div class="sub">Create a scheme from scratch, send it for approval, and see it flow into the circle numbers. For demonstration to the circle.</div>
+      </div>
+      <button class="btn-create" onclick="v2OpenCreate()">+ Create the Scheme</button>
+    </div>
+
+    <div class="cards" id="v2cards"></div>
+
+    <div class="sect">
+      <div class="sect-head">
+        <span class="sect-title">Rs/Sub for Circle per scheme, projected against actual</span>
+        <span class="legend">
+          <span class="key"><span class="chip" style="background:#c9ced3;border-color:#c9ced3"></span>Projected</span>
+          <span class="key"><span class="chip" style="background:#2f3438;border-color:#2f3438"></span>Actual</span>
+        </span>
+      </div>
+      <div class="chartbox"><canvas id="v2cmp"></canvas></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-head">
+        <span class="legend">
+          <span class="key"><span class="chip edit"></span>Boxed cells are editable</span>
+          <span class="key"><span class="chip neg"></span>Needs attention</span>
+          <span class="key"><span class="chip warn"></span>Close to limit</span>
+          <span class="key"><span class="chip pos"></span>Favourable</span>
+        </span>
+        <span class="legend">Benchmark Rs/Sub
+          <input class="num pct" id="v2bench" type="number" value="164" onchange="v2SetBench(this.value)"></span>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-head">
+        <span class="sect-title">Section 1. Schemes approved and active <span class="cnt" id="v2cntA"></span></span>
+      </div>
+      <div class="scroll" id="v2scrollA">
+        <table id="v2gridA">
+          <thead>
+            <tr>
+              <th class="cName">&nbsp;</th>
+              <th class="cDesc">&nbsp;</th>
+              <th class="grp" colspan="7">Planned vs. Actual</th>
+              <th class="grp" colspan="6">Payout Per Fleet</th>
+            </tr>
+            <tr>
+              <th class="cName tl">Scheme Name</th>
+              <th class="cDesc tl">Scheme Details</th>
+              <th class="grp">Gross/MNP per Scheme</th>
+              <th>Eligible %</th>
+              <th>Eligible Gross/MNP</th>
+              <th>Rate/Eligible Sub</th>
+              <th>Rs Mn</th>
+              <th>Rs/Sub this Scheme</th>
+              <th>Rs/Sub for Circle</th>
+              <th class="grp">GT</th><th>AO/RP</th><th>ASC</th><th>US</th><th>RS</th><th>AC</th>
+            </tr>
+          </thead>
+          <tbody id="v2bodyA"></tbody>
+          <tfoot id="v2footA"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-head">
+        <span class="sect-title">Section 2. Not yet approved <span class="cnt" id="v2cntP"></span></span>
+      </div>
+      <div class="scroll" id="v2scrollP">
+        <table id="v2gridP">
+          <thead>
+            <tr>
+              <th class="cSel">&nbsp;</th>
+              <th class="cName2">&nbsp;</th>
+              <th class="cStat">&nbsp;</th>
+              <th class="cDesc">&nbsp;</th>
+              <th class="grp" colspan="7">Planned</th>
+            </tr>
+            <tr>
+              <th class="cSel"><input type="checkbox" id="v2selAll" onchange="v2ToggleAll(this.checked)"></th>
+              <th class="cName2 tl">Scheme Name</th>
+              <th class="cStat">Status</th>
+              <th class="cDesc tl">Scheme Details</th>
+              <th class="grp">Gross/MNP per Scheme</th>
+              <th>Eligible %</th>
+              <th>Eligible Gross/MNP</th>
+              <th>Rate/Eligible Sub</th>
+              <th>Rs Mn</th>
+              <th>Rs/Sub this Scheme</th>
+              <th>Rs/Sub for Circle</th>
+            </tr>
+          </thead>
+          <tbody id="v2bodyP"></tbody>
+          <tfoot id="v2footP"></tfoot>
+        </table>
+      </div>
+
+      <div class="cta">
+        <div class="cta-msg" id="v2ctaMsg"></div>
+        <div class="cta-btns">
+          <button class="pri" id="v2sendBtn" onclick="v2SendForApproval()" disabled>Send for Approval</button>
+          <span id="v2adminBtns" hidden>
+            <button class="ok" id="v2apprBtn" onclick="v2Approve()" disabled>Approve selected</button>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      This is a demo build. Rs Mn, the frozen source value the rest of the row is calculated from, has no live feed here, so it is entered by hand, either right in Section 2 below or in the <b>Actual Values</b> tab once a scheme is approved. A brand new scheme starts with a null projection until you fill it in and Create Scheme.
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ACTUAL VALUES. Mirrors the four lead columns of the
+       approved schemes in V2. Editing Gross/MNP, Eligible % or
+       Rs Mn here writes straight into that scheme's Actual side
+       in the V2 dashboard, and everything else recalculates.
+       ========================================================= -->
+  <div class="page" id="page-actuals" hidden>
+    <div class="panel" style="max-width:1400px">
+      <div class="v2-title" style="margin-bottom:4px">Actual Values</div>
+      <p style="font-size:12.5px;color:var(--mute);margin:0 0 14px">
+        Live feed for schemes approved in Dashboard v2. Edit Gross/MNP per Scheme, Eligible % or Rs Mn for any row, and the Actual side of that scheme updates on the Dashboard v2 tab. Schemes not yet approved do not appear here.
+      </p>
+      <div style="overflow-x:auto">
+        <table id="actTable">
+          <thead>
+            <tr>
+              <th class="acName tl">Scheme Name</th>
+              <th class="acDesc tl">Scheme Description</th>
+              <th class="h-inp acNum">Gross/MNP per Scheme</th>
+              <th class="h-inp acNum">Eligible %</th>
+              <th class="h-inp acNum">Rs Mn</th>
+            </tr>
+          </thead>
+          <tbody id="actBody"></tbody>
+        </table>
+      </div>
+      <div class="note" id="actEmpty" hidden>No schemes are approved yet. Approve a scheme in Dashboard v2, Section 2, and it will appear here.</div>
+    </div>
+  </div>
+
+  <!-- Create Scheme modal -->
+  <div class="modal-back" id="v2Modal" hidden onclick="if(event.target===this) v2CloseCreate()">
+    <div class="modal">
+      <div class="modal-title">Create the Scheme</div>
+      <label>Scheme Name</label>
+      <input class="num" id="cs-name" type="text" style="width:100%;text-align:left" placeholder="e.g. DL_DSM1N DP MNP Aug-26">
+      <label>Scheme Description</label>
+      <textarea id="cs-desc" placeholder="Slab logic, eligibility, any conditions"></textarea>
+      <div class="modal-row">
+        <div>
+          <label>Gross/MNP per Scheme</label>
+          <input class="num" id="cs-vol" type="number" style="width:100%" placeholder="Leave blank if not known yet">
+        </div>
+        <div>
+          <label>Eligible %</label>
+          <input class="num" id="cs-elig" type="number" style="width:100%" placeholder="e.g. 80">
+        </div>
+      </div>
+      <div class="modal-err" id="cs-err"></div>
+      <div class="modal-btns">
+        <button class="sec" onclick="v2CloseCreate()">Cancel</button>
+        <button class="pri" onclick="v2CreateScheme()">Create</button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script>
@@ -552,12 +771,12 @@ function compute(){
     const v = isAppr(i) ? vA : vP;
     s.p_rs  = s.p_rsmn;
     s.a_rs  = s.a_rsmn;
-    s.p_eg  = div(s.p_vol||0,(s.p_elig||0)/100);
+    s.p_eg  = (s.p_vol||0) * ((s.p_elig||0)/100);
     s.p_rate= div(s.p_rs, s.p_eg);
     s.p_rss = div(s.p_rs, s.p_vol||0);
     s.p_rsc = div(s.p_rs, v.pVol);
     s.a_elig= s.p_elig;
-    s.a_eg  = div(s.a_vol||0,(s.a_elig||0)/100);
+    s.a_eg  = (s.a_vol||0) * ((s.a_elig||0)/100);
     s.a_rate= div(s.a_rs, s.a_eg);
     s.a_rss = div(s.a_rs, s.a_vol||0);
     s.a_rsc = div(s.a_rs, v.aVol);
@@ -650,7 +869,7 @@ function buildSection(key){
       <td class="stk"><input class="num pct" id="i${i}pe" type="number" value="${s.p_elig}" onchange="setVal(${i},'p_elig',this.value)">${key==="A"?`<div class="v2" id="u${i}pe"></div>`:""}</td>
       <td class="stk" id="c${i}eg"></td>
       <td class="stk" id="c${i}rate"></td>
-      <td class="stk" id="c${i}rs"></td>
+      <td class="grp stk">${key==="A"?`<input class="num" id="i${i}ars" type="number" value="${s.a_rsmn==null?"":s.a_rsmn}" onchange="setVal(${i},'a_rsmn',this.value)"><div class="v2" id="c${i}rs"></div>`:`<div id="c${i}rs"></div>`}</td>
       <td class="stk" id="c${i}rss"></td>
       <td class="stk" id="c${i}rsc"></td>
       ${fl}</tr>`;
@@ -667,11 +886,13 @@ function refreshSection(key,T){
     }
     const one = v => `<div class="v1">${v}</div>`;
     if(key==="A"){
+      const arsEl=document.getElementById("i"+i+"ars");
+      if(arsEl && document.activeElement!==arsEl) arsEl.value = s.a_rsmn==null ? "" : s.a_rsmn;
       set2("u"+i+"pv", inr(s.a_vol) + " " + tchip(s.a_vol, s.p_vol, false));
       set2("u"+i+"pe", s.a_elig + "% " + tchip(s.a_elig, s.p_elig, true));
       set2("c"+i+"eg",   stack(inr(s.a_eg),   inr(s.p_eg),   s.a_eg,   s.p_eg,   false));
       set2("c"+i+"rate", stack(inr(s.a_rate), inr(s.p_rate), s.a_rate, s.p_rate, true));
-      set2("c"+i+"rs",   stack(inr(s.a_rs),   inr(s.p_rs),   s.a_rs,   s.p_rs,   true));
+      set2("c"+i+"rs",   inr(s.p_rs) + " " + tchip(s.a_rs, s.p_rs, true));
       set2("c"+i+"rss",  stack(inr(s.a_rss),  inr(s.p_rss),  s.a_rss,  s.p_rss,  true));
     } else {
       /* not live yet, so only the Initial value is meaningful */
@@ -781,6 +1002,9 @@ function setRole(r){
   ROLE=r;
   document.getElementById("adminBtns").hidden = (r!=="admin");
   renderCta();
+  V2ROLE=r;
+  const v2ab=document.getElementById("v2adminBtns");
+  if(v2ab){ v2ab.hidden = (r!=="admin"); v2RenderCta(); }
 }
 function toggleSel(i,on){ on ? SEL.add(i) : SEL.delete(i); renderCta(); }
 function toggleAll(on){
@@ -921,8 +1145,15 @@ function toggleDesc(){
 function showPage(p){
   document.getElementById("page-dashboard").hidden = p!=="dashboard";
   document.getElementById("page-guide").hidden = p!=="guide";
+  document.getElementById("page-v2").hidden = p!=="v2";
+  document.getElementById("page-actuals").hidden = p!=="actuals";
   document.getElementById("tab-dashboard").className = p==="dashboard"?"on":"";
   document.getElementById("tab-guide").className = p==="guide"?"on":"";
+  document.getElementById("tab-v2").className = p==="v2"?"on":"";
+  document.getElementById("tab-actuals").className = p==="actuals"?"on":"";
+  if(p==="v2" && !v2Built){ v2Init(); v2Built=true; }
+  if(p==="actuals" && !v2Built){ v2Init(); v2Built=true; }
+  if(p==="actuals") v2RenderActuals();
   window.scrollTo(0,0);
 }
 
@@ -958,6 +1189,404 @@ function exportExcel(){
   XLSX.writeFile(wb,"iCMS_Scheme_Level_Summary_"+new Date().toISOString().slice(0,10)+".xlsx");
 }
 
+</script>
+
+<script>
+/* ============================================================
+   DASHBOARD V2 ENGINE. Fully separate from the main dashboard.
+   Own data store (V2), own approval state, own render functions,
+   all prefixed v2 so nothing here can touch V1.
+
+   Data model per scheme:
+     name, details            text
+     vol                      Gross/MNP per Scheme, user entered, may be null
+     elig                     Eligible %, user entered
+     p_rsmn                   Rs Mn, PLANNED side, user entered, may be null
+     a_vol, a_elig, a_rsmn    ACTUAL side, filled from the Actual Values sheet
+     status                   draft | pending | approved
+   Rs Mn is the frozen source on both sides in this build, per
+   instruction: rate is derived, Rs Mn is manual.
+   ============================================================ */
+
+let V2 = { approvedBudget: 26, benchmark: 164, schemes: [] };
+let v2Built = false;
+let v2Chart = null;
+let V2SEL = new Set();
+let V2ROLE = "user";
+let v2BatchSeq = 0;
+
+const V2_SEED = [
+  { name:"DL_DSM1N DP MNP Aug-26",
+    details:"Eligible for all DPs\n\nMNP Slab   Payout Slab\n<60        Rs. 0\n60-99      Rs. 165\n100-149    Rs. 180\n>=150      Rs. 205\n\nDP joining mid month will have pro rated targets and payouts.\nMax payout per DP will be Rs 63000 including boosters for DPs with >40% M4 Decay.\nAll payouts will be basis Current Month FTAs and realisation by 07-July-2026.",
+    vol:23887, elig:83, p_rsmn:3892305,
+    a_vol:null, a_elig:83, a_rsmn:null, status:"approved" },
+  { name:"DL_DSM1N DP MNP FTD Jul26",
+    details:"Eligible for all DPs\n\nMNP Slab   Payout Slab\n3-5 MNP    Rs. 20/MNP\n6-8 MNP    Rs. 35/MNP\n+8 MNP     Rs. 50/MNP\n\n<60 MNPs in the month, no payouts applicable.\nNeed to achieve at least the minimum monthly slab.\nAchievement will be calculated basis successful IVR conversion in FTA+7 days period.",
+    vol:23887, elig:90, p_rsmn:835360,
+    a_vol:null, a_elig:90, a_rsmn:null, status:"approved" }
+];
+
+function v2Init(){
+  V2 = { approvedBudget:26, benchmark:164,
+    schemes: JSON.parse(JSON.stringify(V2_SEED)) };
+  V2SEL.clear(); V2ROLE="user"; v2BatchSeq=0;
+  document.getElementById("v2adminBtns").hidden = true;
+  v2Calc();
+}
+
+/* ---------- engine ---------- */
+function v2SectionA(){ return V2.schemes.map((s,i)=>i).filter(i=>V2.schemes[i].status==="approved"); }
+function v2SectionP(){ return V2.schemes.map((s,i)=>i).filter(i=>V2.schemes[i].status!=="approved"); }
+
+function v2Compute(){
+  const g=V2.schemes;
+  g.forEach(s=>{
+    s.p_eg   = (s.vol||0) * ((s.elig||0)/100);
+    s.p_rs   = s.p_rsmn||0;
+    s.p_rate = div(s.p_rs, s.p_eg);
+    s.p_rss  = div(s.p_rs, s.vol||0);
+    s.a_eg   = (s.a_vol||0) * ((s.a_elig||0)/100);
+    s.a_rs   = s.a_rsmn||0;
+    s.a_rate = div(s.a_rs, s.a_eg);
+    s.a_rss  = div(s.a_rs, s.a_vol||0);
+  });
+  const totals = idx => {
+    let pVol=0,aVol=0; idx.forEach(i=>{ pVol+=(g[i].vol||0); aVol+=(g[i].a_vol||0); });
+    idx.forEach(i=>{ g[i].p_rsc = div(g[i].p_rs, pVol); g[i].a_rsc = div(g[i].a_rs, aVol); });
+    return { idx, pVol, aVol,
+      pSpend: idx.reduce((x,i)=>x+g[i].p_rs,0),
+      aSpend: idx.reduce((x,i)=>x+g[i].a_rs,0),
+      pCircle: idx.reduce((x,i)=>x+g[i].p_rsc,0),
+      aCircle: idx.reduce((x,i)=>x+g[i].a_rsc,0) };
+  };
+  return { A: totals(v2SectionA()), P: totals(v2SectionP()) };
+}
+
+function v2Calc(){
+  const T = v2Compute();
+  if(document.getElementById("v2gridA")){
+    v2BuildSection("A"); v2BuildSection("P");
+    v2RefreshSection("A",T.A); v2RefreshSection("P",T.P);
+    v2RenderCards(T.A); v2RenderChart(T.A); v2RenderCta();
+    set("v2cntA", T.A.idx.length+" schemes"); set("v2cntP", T.P.idx.length+" schemes");
+  }
+  if(!document.getElementById("page-actuals").hidden) v2RenderActuals();
+}
+
+/* ---------- cards ---------- */
+function v2RenderCards(T){
+  /* Until Actual Values has data for a scheme, the lead number is the
+     Planned side, in black, same convention as Section 2. Once actual
+     volume exists for at least one approved scheme, actual leads and
+     planned drops to the grey comparison line, same as the main dashboard. */
+  const haveActual = T.aVol>0;
+  const leadCircle = haveActual ? T.aCircle : T.pCircle;
+  const leadSpend  = haveActual ? T.aSpend  : T.pSpend;
+  const leadVol    = haveActual ? T.aVol    : T.pVol;
+  const leadGap    = leadCircle - V2.approvedBudget;
+  const pG = T.pCircle - V2.approvedBudget;
+  const dS = T.aSpend-T.pSpend, dV=T.aVol-T.pVol, dC=T.aCircle-T.pCircle;
+  const pc=(a,b)=> b ? (a-b)/b*100 : 0;
+  const chip=(v,bad=true)=>{
+    const s=Math.abs(v)<0.05?"flat":((v>0)===bad?"up":"dn");
+    const a=Math.abs(v)<0.05?"":(v>0?"\u25b2 ":"\u25bc ");
+    return `<span class="d ${s}">${a}${v>0?"+":""}${v.toFixed(1)}%</span>`;
+  };
+  document.getElementById("v2cards").innerHTML = `
+    <div class="card ${leadGap>0&&leadCircle?"alert":(leadCircle?"okay":"")}">
+      <div class="lab">Rs/Sub against approved Rs ${inr2(V2.approvedBudget)}</div>
+      <div class="val">${leadCircle?((leadGap>0?"+":"")+inr2(leadGap)):"\u2013"}</div>
+      <div class="foot">${haveActual ? `Initial ${pG>0?"+":""}${T.pVol?inr2(pG):"\u2013"} ${T.pVol?chip(pc(leadGap,pG)):""}` : "No actual data yet"}</div></div>
+    <div class="card">
+      <div class="lab">Total spend, ${haveActual?"actual":"planned"}</div>
+      <div class="val ${haveActual&&dS>0?"v-neg":(haveActual?"v-pos":"")}">${leadSpend?inr(leadSpend):"\u2013"}</div>
+      <div class="foot">${haveActual ? `Plan ${inr(T.pSpend)} ${T.pSpend?chip(pc(T.aSpend,T.pSpend)):""}` : "No actual data yet"}</div></div>
+    <div class="card">
+      <div class="lab">Cost per sub, ${haveActual?"actual against plan":"planned"}</div>
+      <div class="val ${haveActual&&dC>0?"v-neg":(haveActual?"v-pos":"")}">${leadCircle?inr2(leadCircle):"\u2013"}</div>
+      <div class="foot">${haveActual ? `Plan ${T.pVol?inr2(T.pCircle):"\u2013"} ${T.pVol?chip(pc(T.aCircle,T.pCircle)):""}` : "No actual data yet"}</div></div>
+    <div class="card">
+      <div class="lab">Projected Gross/MNP, circle</div>
+      <div class="val ${haveActual&&dV<0?"v-neg":(haveActual?"v-pos":"")}">${leadVol?inr(leadVol):"\u2013"}</div>
+      <div class="foot">${haveActual ? `Plan ${inr(T.pVol)} ${T.pVol?chip(pc(T.aVol,T.pVol),false):""}` : "No actual data yet"}</div></div>`;
+}
+
+/* ---------- table ---------- */
+function v2Stack(top,bottom,act,plan,bad){ return `<div class="v1">${top}</div><div class="v2">${bottom} ${tchip(act,plan,bad)}</div>`; }
+function v2One(v){ return `<div class="v1">${v}</div>`; }
+
+function v2BuildSection(key){
+  const idx = key==="A" ? v2SectionA() : v2SectionP();
+  const g = V2.schemes;
+  document.getElementById("v2body"+key).innerHTML = idx.map(i=>{
+    const s=g[i];
+    const lead = key==="P"
+      ? `<td class="cSel"><input type="checkbox" id="v2s${i}" onchange="v2ToggleSel(${i},this.checked)"></td>
+         <td class="cName2">${s.name}</td>
+         <td class="cStat" id="v2st${i}"></td>
+         <td class="cDesc">${s.details}</td>`
+      : `<td class="cName">${s.name}</td><td class="cDesc">${s.details}</td>`;
+    const fleet = key==="A"
+      ? FLEETS.map((f,k)=>`<td${k===0?' class="grp"':''}>\u2013</td>`).join("")
+      : "";
+    const locked = s.status==="pending";
+    const volCell = key==="A"
+      ? `<td class="grp stk"><div class="v1">${s.vol==null?"\u2013":inr(s.vol)}</div><div class="v2" id="v2u${i}vol"></div></td>`
+      : `<td class="grp stk"><input class="num" id="v2i${i}vol" type="number" value="${s.vol==null?"":s.vol}" ${locked?"disabled":""} onchange="v2SetVal(${i},'vol',this.value)"></td>`;
+    const eligCell = key==="A"
+      ? `<td class="stk"><div class="v1">${s.elig==null?"\u2013":s.elig+"%"}</div><div class="v2" id="v2u${i}elig"></div></td>`
+      : `<td class="stk"><input class="num pct" id="v2i${i}elig" type="number" value="${s.elig==null?"":s.elig}" ${locked?"disabled":""} onchange="v2SetVal(${i},'elig',this.value)"></td>`;
+    return `<tr id="v2row${i}">
+      ${lead}
+      ${volCell}
+      ${eligCell}
+      <td class="stk" id="v2c${i}eg"></td>
+      <td class="stk" id="v2c${i}rate"></td>
+      <td class="grp stk">${key==="A"?`<div class="v1" id="v2c${i}rs"></div>`:`<input class="num" id="v2i${i}rsmn" type="number" value="${s.p_rsmn==null?"":s.p_rsmn}" ${locked?"disabled":""} onchange="v2SetVal(${i},'p_rsmn',this.value)">`}</td>
+      <td class="stk" id="v2c${i}rss"></td>
+      <td class="stk" id="v2c${i}rsc"></td>
+      ${fleet}</tr>`;
+  }).join("");
+  v2BuildFoot(key);
+}
+
+function v2RefreshSection(key,T){
+  T.idx.forEach(i=>{
+    const s=V2.schemes[i];
+    const dash = v => v==null ? "\u2013" : inr(v);
+
+    /* keep the editable inputs in sync with the model, but never fight
+       the user while they are actively typing in that exact field */
+    if(key==="P"){
+      const volEl=document.getElementById("v2i"+i+"vol");
+      if(volEl && document.activeElement!==volEl) volEl.value = s.vol==null ? "" : s.vol;
+      const eligEl=document.getElementById("v2i"+i+"elig");
+      if(eligEl && document.activeElement!==eligEl) eligEl.value = s.elig==null ? "" : s.elig;
+      const rsmnEl=document.getElementById("v2i"+i+"rsmn");
+      if(rsmnEl && document.activeElement!==rsmnEl) rsmnEl.value = s.p_rsmn==null ? "" : s.p_rsmn;
+    }
+
+    if(key==="A"){
+      set2("v2u"+i+"vol",  s.a_vol==null ? "No actual data yet" : inr(s.a_vol) + " " + tchip(s.a_vol, s.vol, false));
+      set2("v2u"+i+"elig", s.a_vol==null ? "No actual data yet" : s.a_elig + "% " + tchip(s.a_elig, s.elig, true));
+      set2("v2c"+i+"eg",   s.a_vol!=null ? v2Stack(inr(s.a_eg),inr(s.p_eg),s.a_eg,s.p_eg,false) : v2One(inr(s.p_eg)));
+      set2("v2c"+i+"rate", s.a_vol!=null ? v2Stack(inr(s.a_rate),inr(s.p_rate),s.a_rate,s.p_rate,true) : v2One(inr(s.p_rate)));
+      set2("v2c"+i+"rs",   dash(s.p_rs));
+      const rsEl=document.getElementById("v2c"+i+"rs"); if(rsEl) rsEl.textContent = s.a_vol!=null ? inr(s.a_rs) : inr(s.p_rs);
+      set2("v2c"+i+"rss",  s.a_vol!=null ? v2Stack(inr(s.a_rss),inr(s.p_rss),s.a_rss,s.p_rss,true) : v2One(inr(s.p_rss)));
+      const band=p=>p>12?"alert":(p>=8?"warn":"");
+      const el=document.getElementById("v2c"+i+"rsc");
+      if(el){
+        el.innerHTML = s.a_vol!=null ? v2Stack(inr2(s.a_rsc),inr2(s.p_rsc),s.a_rsc,s.p_rsc,true) : v2One(inr2(s.p_rsc));
+        el.className = "stk "+band(T.aCircle ? s.a_rsc/T.aCircle*100 : 0);
+      }
+    } else {
+      set2("v2c"+i+"eg",   v2One(inr(s.p_eg)));
+      set2("v2c"+i+"rate", v2One(inr(s.p_rate)));
+      set2("v2c"+i+"rss",  v2One(inr(s.p_rss)));
+      const band=p=>p>12?"alert":(p>=8?"warn":"");
+      const el=document.getElementById("v2c"+i+"rsc");
+      if(el){ el.innerHTML = v2One(inr2(s.p_rsc)); el.className = "stk "+band(T.pCircle ? s.p_rsc/T.pCircle*100 : 0); }
+      const stLabel = s.status==="pending" ? "Pending for Approval" : "Draft";
+      const stCls   = s.status==="pending" ? "p-pend" : "p-draft";
+      set2("v2st"+i, `<span class="pill ${stCls}">${stLabel}</span>`+(s.batch?`<span class="ref">${s.batch}</span>`:""));
+      const row=document.getElementById("v2row"+i);
+      const locked = s.status==="pending";
+      if(row) row.className = locked ? "pending lock" : "";
+      const cb=document.getElementById("v2s"+i); if(cb) cb.checked = V2SEL.has(i);
+      ["vol","elig","rsmn"].forEach(f=>{
+        const el=document.getElementById("v2i"+i+f); if(el) el.disabled = locked;
+      });
+    }
+  });
+  v2RefreshFoot(key,T);
+}
+
+function v2BuildFoot(key){
+  const lead = key==="P"
+    ? t=>`<td class="cSel"></td><td class="cName2">${t}</td><td class="cStat"></td><td class="cDesc"></td>`
+    : t=>`<td class="cName">${t}</td><td class="cDesc"></td>`;
+  const six = key==="A" ? FLEETS.map((f,i)=>`<td${i===0?' class="grp"':''}>\u2013</td>`).join("") : "";
+  document.getElementById("v2foot"+key).innerHTML = `
+    <tr>
+      ${lead("Total")}
+      <td class="grp stk" id="v2${key}fvol"></td><td></td><td></td><td></td>
+      <td class="stk" id="v2${key}fspend"></td><td></td><td class="stk" id="v2${key}fcir"></td>
+      ${six}</tr>
+    <tr>
+      ${lead("Approved Budget, Rs/Sub")}
+      <td class="grp"></td><td colspan="5"></td>
+      <td>${key==="A"?`<input class="num pct" id="v2budget" type="number" value="${V2.approvedBudget}" onchange="v2SetBudget(this.value)">`:`<span id="v2Pbud"></span>`}</td>
+      ${key==="A"?'<td class="grp" colspan="6"></td>':""}</tr>
+    <tr>
+      ${lead("Within or Over the Budget")}
+      <td class="grp"></td><td colspan="5"></td><td class="stk" id="v2${key}fgap"></td>
+      ${six}</tr>`;
+}
+
+function v2RefreshFoot(key,T){
+  const pG=T.pCircle-V2.approvedBudget, aG=T.aCircle-V2.approvedBudget;
+  if(key==="A"){
+    set2("v2Afvol",   T.aVol ? v2Stack(inr(T.aVol),inr(T.pVol),T.aVol,T.pVol,false) : v2One(inr(T.pVol)));
+    set2("v2Afspend", T.aSpend ? v2Stack(inr(T.aSpend),inr(T.pSpend),T.aSpend,T.pSpend,true) : v2One(inr(T.pSpend)));
+    set2("v2Afcir",   T.aVol ? v2Stack(inr2(T.aCircle),inr2(T.pCircle),T.aCircle,T.pCircle,true) : v2One(inr2(T.pCircle)));
+  } else {
+    set2("v2Pfvol", v2One(inr(T.pVol)));
+    set2("v2Pfspend", v2One(inr(T.pSpend)));
+    set2("v2Pfcir", v2One(inr2(T.pCircle)));
+    set("v2Pbud", inr2(V2.approvedBudget));
+  }
+  const gapEl=document.getElementById("v2"+key+"fgap");
+  if(gapEl){
+    gapEl.innerHTML = key==="A" && T.aVol
+      ? `<div class="v1">${aG>0?"+":""}${inr2(aG)}</div><div class="v2">${pG>0?"+":""}${inr2(pG)} ${tchip(aG,pG,true)}</div>`
+      : v2One((pG>0?"+":"")+inr2(pG));
+    gapEl.className = "stk "+((key==="A"&&T.aVol?aG:pG)>0?"alert":"good");
+  }
+}
+
+/* ---------- chart ---------- */
+function v2RenderChart(T){
+  const g=V2.schemes, idx=T.idx;
+  const labels=idx.map(i=>g[i].name.slice(0,22));
+  const plan=idx.map(i=>+g[i].p_rsc.toFixed(2));
+  const act=idx.map(i=>g[i].a_vol!=null?+g[i].a_rsc.toFixed(2):0);
+  const deltas=idx.map(i=>g[i].a_vol!=null?+(g[i].a_rsc-g[i].p_rsc).toFixed(2):null);
+  if(v2Chart){ v2Chart.data.labels=labels; v2Chart.data.datasets[0].data=plan; v2Chart.data.datasets[1].data=act; v2Chart.$deltas=deltas; v2Chart.update(); return; }
+  v2Chart=new Chart(document.getElementById("v2cmp"),{
+    type:"bar", plugins:[deltaLabels],
+    data:{labels,datasets:[
+      {label:"Projected",data:plan,backgroundColor:"#c9ced3",borderRadius:2,barPercentage:.85},
+      {label:"Actual",data:act,backgroundColor:"#2f3438",borderRadius:2,barPercentage:.85}]},
+    options:{responsive:true,maintainAspectRatio:false, layout:{padding:{top:14}},
+      plugins:{legend:{display:false},
+        tooltip:{backgroundColor:"#1c1e21",padding:9,cornerRadius:5,displayColors:false,
+          callbacks:{label:c=>c.dataset.label+"  Rs "+c.parsed.y.toFixed(2)}}},
+      scales:{
+        x:{ticks:{autoSkip:false,maxRotation:42,minRotation:42,font:{size:10},color:"#8b9198"},grid:{display:false},border:{color:"#e6e8ea"}},
+        y:{beginAtZero:true,grace:"14%",ticks:{callback:v=>Number(v).toFixed(2),font:{size:10},color:"#8b9198"},grid:{color:"#f2f4f5"},border:{display:false}}}}
+  });
+  v2Chart.$deltas=deltas;
+}
+
+/* ---------- approval journey ---------- */
+function v2ToggleSel(i,on){ on?V2SEL.add(i):V2SEL.delete(i); v2RenderCta(); }
+function v2ToggleAll(on){
+  V2SEL.clear();
+  if(on) v2SectionP().forEach(i=>V2SEL.add(i));
+  v2SectionP().forEach(i=>{ const cb=document.getElementById("v2s"+i); if(cb) cb.checked=on; });
+  v2RenderCta();
+}
+function v2SelWith(...st){ return [...V2SEL].filter(i=>st.includes(V2.schemes[i].status)); }
+
+function v2RenderCta(){
+  const sendable=v2SelWith("draft"), actionable=v2SelWith("pending");
+  const sb=document.getElementById("v2sendBtn");
+  sb.disabled = sendable.length===0;
+  sb.textContent = sendable.length ? `Send for Approval (${sendable.length})` : "Send for Approval";
+  const ap=document.getElementById("v2apprBtn");
+  ap.disabled = actionable.length===0;
+  ap.textContent = actionable.length ? `Approve selected (${actionable.length})` : "Approve selected";
+  const p=v2SectionP();
+  const c={draft:0,pending:0}; p.forEach(i=>c[V2.schemes[i].status]++);
+  set("v2ctaMsg", V2ROLE==="admin"
+    ? `Circle Admin view. ${c.pending} pending for approval. Select rows to approve.`
+    : `${c.draft} draft, ${c.pending} pending for approval. Select one or more to send together.`);
+}
+
+function v2NextBatch(){ v2BatchSeq++; return "V2-REQ-"+String(v2BatchSeq).padStart(3,"0"); }
+
+function v2SendForApproval(){
+  const list=v2SelWith("draft");
+  if(!list.length) return;
+  const ref=v2NextBatch();
+  list.forEach(i=>{ V2.schemes[i].status="pending"; V2.schemes[i].batch=ref; });
+  V2SEL.clear(); const sa=document.getElementById("v2selAll"); if(sa) sa.checked=false;
+  v2Calc();
+  set("v2ctaMsg", `${list.length} scheme${list.length>1?"s":""} sent for approval as ${ref}.`);
+}
+
+function v2Approve(){
+  const list=v2SelWith("pending");
+  if(!list.length) return;
+  list.forEach(i=>{ V2.schemes[i].status="approved"; });
+  V2SEL.clear(); const sa=document.getElementById("v2selAll"); if(sa) sa.checked=false;
+  v2Calc();
+  set("v2ctaMsg", `${list.length} scheme${list.length>1?"s":""} approved and moved to Section 1.`);
+}
+
+function v2SetBudget(v){ V2.approvedBudget=parseFloat(v)||0; v2Calc(); }
+function v2SetBench(v){ V2.benchmark=parseFloat(v)||0; v2Calc(); }
+function v2SetVal(i,k,v){
+  const s=V2.schemes[i];
+  if(s.status==="pending") return;
+  const t=String(v).trim();
+  s[k] = t===""? null : (parseFloat(t)||0);
+  v2Calc();
+}
+
+/* ---------- Create Scheme ---------- */
+function v2OpenCreate(){
+  ["cs-name","cs-desc","cs-vol","cs-elig"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("cs-err").textContent="";
+  document.getElementById("v2Modal").hidden=false;
+}
+function v2CloseCreate(){ document.getElementById("v2Modal").hidden=true; }
+
+function v2CreateScheme(){
+  const name=document.getElementById("cs-name").value.trim();
+  const desc=document.getElementById("cs-desc").value.trim();
+  const volRaw=document.getElementById("cs-vol").value.trim();
+  const eligRaw=document.getElementById("cs-elig").value.trim();
+  const err=document.getElementById("cs-err");
+
+  if(!name){ err.textContent="Scheme Name is required."; return; }
+  if(eligRaw===""){ err.textContent="Eligible % is required."; return; }
+  const elig=parseFloat(eligRaw);
+  if(isNaN(elig) || elig<=0 || elig>100){ err.textContent="Eligible % must be a number between 1 and 100."; return; }
+  let vol=null;
+  if(volRaw!==""){
+    vol=parseFloat(volRaw);
+    if(isNaN(vol) || vol<0){ err.textContent="Gross/MNP per Scheme must be a positive number, or left blank."; return; }
+  }
+  if(V2.schemes.some(s=>s.name.toLowerCase()===name.toLowerCase())){
+    err.textContent="A scheme with this name already exists."; return;
+  }
+
+  V2.schemes.push({ name, details:desc||"No description provided.",
+    vol, elig, p_rsmn:null,
+    a_vol:null, a_elig:elig, a_rsmn:null, status:"draft" });
+  v2CloseCreate();
+  built = built; v2Calc();
+  set("v2ctaMsg", `"${name}" created. It is in Section 2, Not yet approved.`);
+}
+
+/* ---------- Actual Values sheet ---------- */
+function v2RenderActuals(){
+  const idx = v2SectionA();
+  const empty = document.getElementById("actEmpty");
+  const body = document.getElementById("actBody");
+  if(!idx.length){ body.innerHTML=""; empty.hidden=false; return; }
+  empty.hidden=true;
+  body.innerHTML = idx.map(i=>{
+    const s=V2.schemes[i];
+    return `<tr>
+      <td class="acName">${s.name}</td>
+      <td class="acDesc">${s.details}</td>
+      <td class="c-inp acNum"><input class="num" type="number" value="${s.a_vol==null?"":s.a_vol}" placeholder="\u2013" onchange="v2SetActual(${i},'a_vol',this.value)"></td>
+      <td class="c-inp acNum"><input class="num pct" type="number" value="${s.a_elig==null?"":s.a_elig}" placeholder="\u2013" onchange="v2SetActual(${i},'a_elig',this.value)"></td>
+      <td class="c-inp acNum"><input class="num" type="number" value="${s.a_rsmn==null?"":s.a_rsmn}" placeholder="\u2013" onchange="v2SetActual(${i},'a_rsmn',this.value)"></td>
+    </tr>`;
+  }).join("");
+}
+function v2SetActual(i,k,v){
+  const t=String(v).trim();
+  V2.schemes[i][k] = t===""? null : (parseFloat(t)||0);
+  v2Calc();
+}
+</script>
+
+<script>
 buildMonthSelect();
 initStatus();
 calc();
