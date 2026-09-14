@@ -88,6 +88,40 @@
   .modal-btns .sec{background:var(--bg);border:1px solid var(--line2);color:var(--ink2)}
   .modal-btns .pri{background:var(--ink);border:1px solid var(--ink);color:#fff}
 
+  /* ---- approvals ---- */
+  .badge{display:inline-block;min-width:17px;padding:1px 5px;border-radius:9px;background:var(--neg);
+         color:#fff;font-size:10px;font-weight:700;line-height:1.5;margin-left:5px;vertical-align:1px}
+  .p-clar{color:#6941c6;background:#f6f3ff;border-color:#ddd0ff}
+  .p-nat{color:#0b4a6f;background:#eaf4fb;border-color:#bcdcef;margin-left:4px}
+  .alertbar{display:flex;align-items:center;gap:12px;padding:12px 15px;border-radius:7px;margin-bottom:16px;
+            border:1px solid #f5c6c2;background:var(--negBg)}
+  .alertbar.calm{border-color:var(--line);background:var(--bg2)}
+  .alertbar .n{font-size:22px;font-weight:700;color:var(--neg);line-height:1}
+  .alertbar.calm .n{color:var(--mute)}
+  .alertbar .txt{font-size:12.5px;color:var(--ink)}
+  .alertbar .sub2{font-size:11.5px;color:var(--mute);margin-top:2px}
+  .impact{border:1px solid var(--line);border-left:2px solid var(--line3);border-radius:0 6px 6px 0;
+          background:var(--bg2);padding:11px 14px;margin-top:10px;font-size:12.5px}
+  .impact b{font-weight:600}
+  .impact .row2{display:flex;gap:26px;flex-wrap:wrap;margin-top:7px}
+  .impact .k{font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+  .impact .v{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .linkish{background:none;border:none;padding:0;font:inherit;font-size:11px;color:#2a6fb5;
+           cursor:pointer;text-decoration:underline}
+  .thread{max-height:230px;overflow-y:auto;border:1px solid var(--line);border-radius:6px;
+          padding:9px 11px;background:var(--bg2);margin-bottom:12px}
+  .thread .t{padding:6px 0;border-bottom:1px solid var(--line)}
+  .thread .t:last-child{border-bottom:none}
+  .thread .who{font-size:11px;font-weight:600;color:var(--ink)}
+  .thread .when{font-size:10.5px;color:var(--mute);margin-left:6px;font-weight:400}
+  .thread .what{font-size:12px;color:var(--ink2);margin-top:2px;white-space:pre-wrap}
+  tr.clar td{background:#fbf9ff}
+  #queueTable td,#liveTable td,#rollupTable td{vertical-align:middle}
+  #rollupTable tfoot td{background:var(--bg3);font-weight:600;border-top:1px solid var(--line2)}
+  .clarbar{border:1px solid #ddd0ff;background:#f6f3ff;border-radius:7px;padding:11px 14px;
+           margin-bottom:14px;font-size:12.5px;color:#4a3b7a}
+  .clarbar b{font-weight:600}
+
   #actTable{table-layout:fixed;width:100%}
   #actTable td,#actTable th{white-space:normal}
   #actTable .acName{width:20%}
@@ -221,8 +255,9 @@
     <div class="tools">
       <select id="monthSel" onchange="loadMonth(this.value)"></select>
       <select id="roleSel" onchange="setRole(this.value)">
-        <option value="user">View: Circle User</option>
-        <option value="admin">View: Circle Admin</option>
+        <option value="gac">Signed in as: GAC Manager</option>
+        <option value="circle">Signed in as: Circle Admin</option>
+        <option value="national">Signed in as: National Admin</option>
       </select>
       <button onclick="toggleDesc()" id="descBtn">Hide descriptions</button>
       <button onclick="exportExcel()">Export to Excel</button>
@@ -232,13 +267,24 @@
   </div>
 
   <div class="tabs">
-    <button id="tab-dashboard" class="on" onclick="showPage('dashboard')">Dashboard</button>
+    <button id="tab-dashboard" class="on" onclick="showPage('dashboard')">GAC Manager Dashboard</button>
+    <button id="tab-approvals" onclick="showPage('approvals')">Approvals <span class="badge" id="apprBadge" hidden>0</span></button>
     <button id="tab-guide" onclick="showPage('guide')">How this works</button>
     <button id="tab-v2" onclick="showPage('v2')">Dashboard v2</button>
     <button id="tab-actuals" onclick="showPage('actuals')">Actual Values</button>
   </div>
 
   <div class="page" id="page-dashboard">
+
+    <div class="v2-head" style="margin-bottom:14px">
+      <div>
+        <div class="v2-title">Circle: <span id="gacCircle">Delhi</span></div>
+        <div class="sub">Signed in as <span id="gacUser">A. Sharma</span>, GAC Manager. Create a scheme, send it for approval, and track it through to live.</div>
+      </div>
+      <button class="btn-create" onclick="gacOpenCreate()">+ Create the Scheme</button>
+    </div>
+
+    <div id="clarBar"></div>
 
     <div class="cards" id="cards"></div>
 
@@ -335,10 +381,8 @@
         <div class="cta-msg" id="ctaMsg"></div>
         <div class="cta-btns">
           <button class="pri" id="sendBtn" onclick="sendForApproval()" disabled>Send for Approval</button>
-          <span id="adminBtns" hidden>
-            <button class="ok" id="apprBtn" onclick="adminAct('approved')" disabled>Approve selected</button>
-            <button class="no" id="rejBtn" onclick="adminAct('rejected')" disabled>Reject selected</button>
-          </span>
+          <button class="sec" id="withdrawBtn" onclick="withdrawSelected()" disabled>Withdraw</button>
+          <button class="sec" id="reviveBtn" onclick="reviveSelected()" disabled>Revive rejected</button>
         </div>
       </div>
     </div>
@@ -349,6 +393,107 @@
       <b>Sections.</b> Each section totals against its own volume, so every table balances on its own. The cards and the chart read from Section 1 only.<br>
       <b>Boosters.</b> Booster 2 and Booster 3, marked excl., are left out of the fleet column totals to avoid double counting the overlapping periods.<br>
       <b>Derived volumes.</b> Booster 3, FR 399 CC and FR 399 GT follow from other rows. Type a value to override, clear the cell to restore the formula.
+    </div>
+  </div>
+
+  <!-- =========================================================
+       APPROVALS. Circle Admin sees his own circle. National Admin
+       sees every circle granted to him, can filter, gets a cross
+       circle rollup, and acts only on schemes escalated to him.
+       ========================================================= -->
+  <div class="page" id="page-approvals" hidden>
+
+    <div class="v2-head" style="margin-bottom:14px">
+      <div>
+        <div class="v2-title" id="apprTitle">Approvals</div>
+        <div class="sub" id="apprScope"></div>
+      </div>
+      <div class="legend">
+        <span id="apprFilterWrap" hidden>Circle
+          <select id="apprCircle" onchange="setApprCircle(this.value)"></select>
+        </span>
+        <span>National above Rs/Sub
+          <input class="num pct" id="thRsSub" type="number" value="12" onchange="setThresh('rsSub',this.value)"></span>
+        <span>or spend
+          <input class="num" id="thSpend" type="number" value="3500000" onchange="setThresh('spend',this.value)"></span>
+      </div>
+    </div>
+
+    <div id="apprAlert"></div>
+
+    <div class="cards" id="apprCards"></div>
+
+    <div class="sect" id="rollupSect" hidden>
+      <div class="sect-head"><span class="sect-title">Circle rollup</span></div>
+      <div style="overflow-x:auto">
+        <table id="rollupTable">
+          <thead>
+            <tr>
+              <th class="tl">Circle</th><th class="tl">GAC Manager</th>
+              <th>Live schemes</th><th>Pending</th>
+              <th>Projected Gross/MNP</th><th>Rs/Sub</th>
+              <th>Approved Budget</th><th>Within or Over</th>
+            </tr>
+          </thead>
+          <tbody id="rollupBody"></tbody>
+          <tfoot id="rollupFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-head">
+        <span class="sect-title">Live schemes, approved and active <span class="cnt" id="apprLiveCnt"></span></span>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="liveTable">
+          <thead>
+            <tr>
+              <th class="tl" style="min-width:210px">Scheme Name</th>
+              <th class="tl">Circle</th><th class="tl">Created by</th>
+              <th>Gross/MNP</th><th>Eligible %</th><th>Rs Mn</th><th>Rs/Sub for Circle</th>
+              <th class="tl">Validity</th><th class="tl">Approved by</th>
+            </tr>
+          </thead>
+          <tbody id="liveBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-head">
+        <span class="sect-title">Pending approval <span class="cnt" id="apprPendCnt"></span></span>
+        <span class="legend">
+          <span class="key"><span class="chip warn"></span>5 days or more</span>
+          <span class="key"><span class="chip neg"></span>10 days or more</span>
+        </span>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="queueTable">
+          <thead>
+            <tr>
+              <th class="cSel" style="position:static"><input type="checkbox" id="qSelAll" onchange="qToggleAll(this.checked)"></th>
+              <th class="tl" style="min-width:200px">Scheme Name</th>
+              <th class="tl">Circle</th><th class="tl">Created by</th>
+              <th>Waiting</th><th class="tl">Level</th>
+              <th>Gross/MNP</th><th>Eligible %</th><th>Rs Mn</th><th>Rs/Sub</th>
+              <th class="tl">Request</th><th class="tl"></th>
+            </tr>
+          </thead>
+          <tbody id="queueBody"></tbody>
+        </table>
+      </div>
+
+      <div id="impactBox"></div>
+
+      <div class="cta">
+        <div class="cta-msg" id="apprMsg"></div>
+        <div class="cta-btns">
+          <button class="ok"  id="qApprove" onclick="apprAct('approve')" disabled>Approve</button>
+          <button class="no"  id="qReject"  onclick="apprAct('reject')"  disabled>Reject</button>
+          <button class="sec" id="qClarify" onclick="apprAct('clarify')" disabled>Ask Clarification</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -401,6 +546,43 @@
         <tr><td>Cost per sub, actual against plan</td><td>Planned cost per sub. Red when it has risen</td></tr>
         <tr><td>Projected Gross/MNP, circle</td><td>Initial projected volume. Red when volume has fallen, since less volume raises cost per sub</td></tr>
       </table>
+
+      <h2>Who does what</h2>
+      <p>The role selector at the top right switches between the three people in the flow. Everything is live, so you can walk a scheme end to end in one sitting.</p>
+      <table>
+        <tr><th style="width:170px">Role</th><th>Can do</th></tr>
+        <tr><td>GAC Manager</td><td>Creates schemes, edits drafts, sends for approval, withdraws a pending scheme, revives a rejected one, and answers clarifications</td></tr>
+        <tr><td>Circle Admin</td><td>Approves, rejects or asks clarification on schemes at circle level for his own circle</td></tr>
+        <tr><td>National Admin</td><td>Sees every circle granted to him with a rollup, and approves only the schemes escalated to National level</td></tr>
+      </table>
+
+      <h2>How a scheme travels</h2>
+      <p>Draft, then Pending for Approval, then either Approved and live, Rejected, or sent back as Clarification Sought. A scheme that comes back can be edited and resubmitted as many times as needed, and every hop is recorded.</p>
+      <table>
+        <tr><th style="width:170px">Status</th><th>What it means</th></tr>
+        <tr><td>Draft</td><td>Editable, not yet submitted</td></tr>
+        <tr><td>Pending for Approval</td><td>Locked from editing while an admin reviews it. The GAC Manager can still withdraw it</td></tr>
+        <tr><td>Clarification Sought</td><td>Back with the creator, with the admin's note attached. Editable, then resubmit</td></tr>
+        <tr><td>Rejected</td><td>Out of the flow with a reason recorded. The creator can revive it to draft and try again</td></tr>
+        <tr><td>Approved</td><td>Live in Section 1, stamped with who approved it, the request reference and the date</td></tr>
+      </table>
+
+      <h2>When a scheme goes to National</h2>
+      <p>At the moment it is submitted, a scheme is measured against two thresholds set on the Approvals page. If it breaches either one it needs National sign off instead of circle sign off. Change a threshold and anything still pending is relevelled straight away.</p>
+      <table>
+        <tr><th style="width:170px">Threshold</th><th>Default</th></tr>
+        <tr><td>Rs/Sub for Circle</td><td>Above 12</td></tr>
+        <tr><td>Total Rs Mn</td><td>Above 35,00,000</td></tr>
+      </table>
+
+      <h2>Ageing and the alert</h2>
+      <p>The Approvals tab carries a count of what is waiting on the signed in admin. In the queue, the waiting column turns amber at five days and red at ten, so the oldest items surface without anyone hunting for them.</p>
+
+      <h2>Budget impact before you approve</h2>
+      <p>Select anything in the queue and a panel shows what approving it does to that circle's cost per sub, before and after, along with the position against the approved budget and the spend being added. The point is to decide with the number in front of you rather than after the fact.</p>
+
+      <h2>History on every scheme</h2>
+      <p>Each row carries a History link. It opens the full trail, who created it, who sent it, every clarification both ways, and who finally approved or rejected it, each stamped with a name, a role and a date. Live schemes also show their validity period.</p>
 
       <h2>When a cell turns colour</h2>
       <table>
@@ -573,6 +755,77 @@
     </div>
   </div>
 
+  <!-- GAC Create Scheme modal -->
+  <div class="modal-back" id="gacModal" hidden onclick="if(event.target===this) gacCloseCreate()">
+    <div class="modal">
+      <div class="modal-title">Create the Scheme</div>
+      <label>Scheme Name</label>
+      <input class="num" id="gs-name" type="text" style="width:100%;text-align:left" placeholder="e.g. DL_DSM1N DP MNP Sep-26">
+      <label>Scheme Details</label>
+      <textarea id="gs-desc" placeholder="Slab logic, eligibility, any conditions"></textarea>
+      <div class="modal-row">
+        <div><label>Gross/MNP per Scheme</label>
+          <input class="num" id="gs-vol" type="number" style="width:100%" placeholder="e.g. 12000"></div>
+        <div><label>Eligible %</label>
+          <input class="num" id="gs-elig" type="number" style="width:100%" placeholder="e.g. 80"></div>
+      </div>
+      <div class="modal-row">
+        <div><label>Rs Mn</label>
+          <input class="num" id="gs-rsmn" type="number" style="width:100%" placeholder="Total payout"></div>
+        <div></div>
+      </div>
+      <div class="modal-row">
+        <div><label>Valid from</label><input class="num" id="gs-from" type="date" style="width:100%"></div>
+        <div><label>Valid to</label><input class="num" id="gs-to" type="date" style="width:100%"></div>
+      </div>
+      <div class="modal-err" id="gs-err"></div>
+      <div class="modal-btns">
+        <button class="sec" onclick="gacCloseCreate()">Cancel</button>
+        <button class="pri" onclick="gacCreateScheme()">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin note modal, used by Reject and Ask Clarification -->
+  <div class="modal-back" id="noteModal" hidden onclick="if(event.target===this) closeNote()">
+    <div class="modal">
+      <div class="modal-title" id="noteTitle">Add a note</div>
+      <div class="sub" id="noteSub" style="margin-bottom:10px"></div>
+      <label id="noteLabel">Note</label>
+      <textarea id="noteText" placeholder="State clearly what you want changed or why this is rejected"></textarea>
+      <div class="modal-err" id="noteErr"></div>
+      <div class="modal-btns">
+        <button class="sec" onclick="closeNote()">Cancel</button>
+        <button class="pri" id="noteGo" onclick="submitNote()">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAC reply modal for a clarification -->
+  <div class="modal-back" id="replyModal" hidden onclick="if(event.target===this) closeReply()">
+    <div class="modal">
+      <div class="modal-title">Respond and resubmit</div>
+      <div class="sub" id="replySub" style="margin-bottom:10px"></div>
+      <div id="replyThread" class="thread"></div>
+      <label>Your response</label>
+      <textarea id="replyText" placeholder="Explain the change you made, or answer the query"></textarea>
+      <div class="modal-err" id="replyErr"></div>
+      <div class="modal-btns">
+        <button class="sec" onclick="closeReply()">Cancel</button>
+        <button class="pri" onclick="submitReply()">Resubmit for Approval</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audit trail modal -->
+  <div class="modal-back" id="auditModal" hidden onclick="if(event.target===this) closeAudit()">
+    <div class="modal" style="max-width:560px">
+      <div class="modal-title" id="auditTitle">History</div>
+      <div id="auditBody" class="thread"></div>
+      <div class="modal-btns"><button class="sec" onclick="closeAudit()">Close</button></div>
+    </div>
+  </div>
+
   <!-- Create Scheme modal -->
   <div class="modal-back" id="v2Modal" hidden onclick="if(event.target===this) v2CloseCreate()">
     <div class="modal">
@@ -715,9 +968,10 @@ function monthData(key){
 
 function loadMonth(key){
   currentMonth = key;
-  S = monthData(key);
+  buildAllCircles();
+  initRecords();
   built = false;
-  calc();
+  calc(); renderApprovals(); refreshBadge();
 }
 
 function buildMonthSelect(){
@@ -725,7 +979,7 @@ function buildMonthSelect(){
     MONTHS.map(m=>`<option value="${m.key}"${m.key===currentMonth?" selected":""}>${m.label}</option>`).join("");
 }
 
-let S = monthData(currentMonth);
+let S = null;
 let chart, built = false;
 
 
@@ -737,22 +991,165 @@ function derive(side){
   if(g[12][O]==null) g[12][V] = Math.round(gt*0.50);
 }
 
-/* ---------- approval state. persists across month changes ---------- */
-let STATUS={}, BATCH={}, REMARK={}, NEWAPP=[], SEL=new Set(), ROLE="user", batchSeq=0;
+/* ============================================================
+   APPROVAL MODEL
+   One record per scheme per circle, keyed "<circleId>:<index>".
+   Carries status, which level must approve, the clarification
+   thread, and the full audit trail. Survives month changes.
+   ============================================================ */
 
-function initStatus(){
-  STATUS={}; BATCH={}; REMARK={}; NEWAPP=[]; SEL.clear(); batchSeq=0;
-  S.schemes.forEach((s,i)=>{ STATUS[i] = i<10 ? "approved" : "draft"; });
+const CIRCLES = [
+  { id:"DL",  name:"Delhi",      f:1.00, gac:"A. Sharma" },
+  { id:"UPE", name:"UP East",    f:0.82, gac:"R. Verma"  },
+  { id:"MUM", name:"Mumbai",     f:1.14, gac:"K. Desai"  },
+  { id:"KK",  name:"Karnataka",  f:0.93, gac:"S. Nair"   }
+];
+const HOME = "DL";                                  /* circle the GAC Manager owns */
+const NAT_ACCESS = ["DL","UPE","MUM","KK"];         /* circles granted to National Admin */
+
+/* A scheme needs National sign off when it breaches either threshold.
+   Both are configurable on the Approvals page. */
+let THRESH = { rsSub: 12, spend: 3500000 };
+
+let CDATA = {};              /* circleId -> { schemes, approvedBudget, benchmark } */
+let REC   = {};              /* "<cid>:<idx>" -> record */
+let SEL   = new Set();       /* GAC Manager selection, home circle indices */
+let ASEL  = new Set();       /* Approvals page selection, full keys */
+let ROLE  = "gac";           /* gac | circle | national */
+let batchSeq = 0;
+let FILTER_CIRCLE = "ALL";   /* Approvals page circle filter */
+
+const DAY = 86400000;
+const rk = (cid,i) => cid+":"+i;
+const rec = (cid,i) => REC[rk(cid,i)];
+const homeRec = i => REC[rk(HOME,i)];
+
+const STAT_LABEL = { draft:"Draft", pending:"Pending for Approval",
+  clarification:"Clarification Sought", rejected:"Rejected", approved:"Approved" };
+const STAT_CLASS = { draft:"p-draft", pending:"p-pend",
+  clarification:"p-clar", rejected:"p-rej", approved:"p-appr" };
+
+/* ---------- month and circle data ---------- */
+function buildAllCircles(){
+  CDATA = {};
+  CIRCLES.forEach(c=>{
+    const d = monthData(currentMonth);
+    if(c.f !== 1){
+      d.schemes.forEach(s=>{
+        if(s.p_vol!=null) s.p_vol = Math.round(s.p_vol*c.f);
+        if(s.a_vol!=null) s.a_vol = Math.round(s.a_vol*c.f);
+        s.p_rsmn = s.p_rsmn*c.f;
+        s.a_rsmn = s.a_rsmn*c.f;
+      });
+    }
+    CDATA[c.id] = d;
+  });
+  S = CDATA[HOME];
 }
-const isAppr = i => STATUS[i]==="approved";
+
+function monthBounds(key){
+  const [y,m] = key.split("-").map(Number);
+  const last = new Date(y, m, 0).getDate();
+  const p = n => String(n).padStart(2,"0");
+  return { from:`${y}-${p(m)}-01`, to:`${y}-${p(m)}-${p(last)}` };
+}
+
+/* ---------- records ---------- */
+/* Non home circles carry a few pending items so the approval queue,
+   the ageing colours and the National rollup have real content. */
+const SEED_PENDING = [
+  { cid:HOME,  idx:10, days:3  },
+  { cid:"UPE", idx:10, days:6  },
+  { cid:"UPE", idx:11, days:2  },
+  { cid:"MUM", idx:10, days:12 },
+  { cid:"MUM", idx:12, days:1  },
+  { cid:"KK",  idx:11, days:4  }
+];
+
+function needsNational(sc){
+  return (sc.p_rsc||0) > THRESH.rsSub || (sc.p_rs||0) > THRESH.spend;
+}
+
+function newRec(cid, i, status){
+  const c = CIRCLES.find(x=>x.id===cid);
+  const b = monthBounds(currentMonth);
+  return { cid, idx:i, status, level:"circle", batch:null,
+    creator:c.gac, circleName:c.name,
+    sentOn:null, pendingSince:null,
+    approvedBy:null, approvedOn:null, approvedRef:null,
+    rejectedBy:null, rejectedOn:null, rejectReason:null,
+    validFrom:b.from, validTo:b.to,
+    thread:[], audit:[] };
+}
+
+function initRecords(){
+  REC={}; SEL.clear(); ASEL.clear(); batchSeq=0;
+  const now = Date.now();
+  CIRCLES.forEach(c=>{
+    CDATA[c.id].schemes.forEach((s,i)=>{
+      const st = i<10 ? "approved" : "draft";
+      const r = newRec(c.id, i, st);
+      if(st==="approved"){
+        r.approvedBy  = c.id===HOME ? "Circle Admin" : "Circle Admin";
+        r.approvedOn  = now - 20*DAY;
+        r.approvedRef = "REQ-"+currentMonth+"-00";
+        r.audit.push({ ts:now-21*DAY, actor:c.gac, role:"GAC Manager", action:"Created", detail:"" });
+        r.audit.push({ ts:now-20*DAY, actor:"Circle Admin", role:"Circle Admin", action:"Approved", detail:"Carried forward from prior cycle" });
+      } else {
+        r.audit.push({ ts:now-3*DAY, actor:c.gac, role:"GAC Manager", action:"Created", detail:"" });
+      }
+      REC[rk(c.id,i)] = r;
+    });
+  });
+  /* pre seed the approval queue on the other circles */
+  computeAll();
+  SEED_PENDING.forEach(p=>{
+    const r = REC[rk(p.cid,p.idx)];
+    if(!r) return;
+    const sc = CDATA[p.cid].schemes[p.idx];
+    batchSeq++;
+    r.status = "pending";
+    r.level  = needsNational(sc) ? "national" : "circle";
+    r.batch  = "REQ-"+currentMonth+"-"+String(batchSeq).padStart(2,"0");
+    r.sentOn = now - p.days*DAY;
+    r.pendingSince = r.sentOn;
+    r.audit.push({ ts:r.sentOn, actor:r.creator, role:"GAC Manager",
+      action:"Sent for Approval", detail:r.batch+", "+(r.level==="national"?"National level":"Circle level") });
+  });
+}
+
+/* run the engine for every circle so cross circle figures exist */
+function computeAll(){
+  const keep = S;
+  const out = {};
+  CIRCLES.forEach(c=>{ S = CDATA[c.id]; out[c.id] = compute(); });
+  S = keep;
+  return out;
+}
+
+const isAppr = i => homeRec(i) && homeRec(i).status==="approved";
 function sectionA(){
-  const rest = S.schemes.map((s,i)=>i).filter(i=>isAppr(i) && !NEWAPP.includes(i));
-  return [...NEWAPP.filter(isAppr), ...rest];
+  const idx = S.schemes.map((s,i)=>i).filter(isAppr);
+  return idx.sort((a,b)=>(homeRec(b).approvedOn||0)-(homeRec(a).approvedOn||0));
 }
 function sectionP(){ return S.schemes.map((s,i)=>i).filter(i=>!isAppr(i)); }
 
-const STAT_LABEL={draft:"Draft",pending:"Pending for Approval",rejected:"Rejected",approved:"Approved"};
-const STAT_CLASS={draft:"p-draft",pending:"p-pend",rejected:"p-rej",approved:"p-appr"};
+/* ageing helper */
+function ageDays(r){
+  if(!r.pendingSince) return 0;
+  return Math.floor((Date.now()-r.pendingSince)/DAY);
+}
+function ageClass(d){ return d>=10 ? "alert" : (d>=5 ? "warn" : ""); }
+function fmtDate(ts){
+  if(!ts) return "\u2013";
+  const d = new Date(ts);
+  return String(d.getDate()).padStart(2,"0")+" "+
+    ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]+" "+
+    d.getFullYear();
+}
+function logAudit(r, actor, role, action, detail){
+  r.audit.push({ ts:Date.now(), actor, role, action, detail:detail||"" });
+}
 
 /* ---------- engine ---------- */
 function compute(){
@@ -862,7 +1259,7 @@ function buildSection(key){
          <td class="cName2">${s.name}<span class="rmk" id="rm${i}"></span></td>
          <td class="cStat" id="st${i}"></td>
          <td class="cDesc">${s.details}</td>`
-      : `<td class="cName">${s.name}</td><td class="cDesc">${s.details}</td>`;
+      : `<td class="cName">${s.name}<span class="ref" id="ap${i}"></span></td><td class="cDesc">${s.details}</td>`;
     return `<tr id="row${i}" class="${s.excl?"excl":""}">
       ${lead}
       <td class="grp stk"><input class="num" id="i${i}pv" type="number" value="${d?"":s.p_vol}" onchange="setVal(${i},'p_ovr',this.value)">${key==="A"?`<div class="v2" id="u${i}pv"></div>`:""}</td>
@@ -886,6 +1283,12 @@ function refreshSection(key,T){
     }
     const one = v => `<div class="v1">${v}</div>`;
     if(key==="A"){
+      const r0=homeRec(i);
+      if(r0) set2("ap"+i, (r0.approvedBy?`Approved by ${r0.approvedBy}`:"")+
+        (r0.approvedRef?`, ${r0.approvedRef}`:"")+
+        (r0.approvedOn?`, ${fmtDate(r0.approvedOn)}`:"")+
+        `  |  Valid ${r0.validFrom} to ${r0.validTo}`+
+        `  |  <button class="linkish" onclick="openAudit('${HOME}',${i})">History</button>`);
       const arsEl=document.getElementById("i"+i+"ars");
       if(arsEl && document.activeElement!==arsEl) arsEl.value = s.a_rsmn==null ? "" : s.a_rsmn;
       set2("u"+i+"pv", inr(s.a_vol) + " " + tchip(s.a_vol, s.p_vol, false));
@@ -920,12 +1323,16 @@ function refreshSection(key,T){
       });
     }
     if(key==="P"){
-      const st=STATUS[i];
-      set2("st"+i, `<span class="pill ${STAT_CLASS[st]}">${STAT_LABEL[st]}</span>`+
-                   (BATCH[i] ? `<span class="ref">${BATCH[i]}</span>` : ""));
-      set2("rm"+i, st==="rejected" && REMARK[i] ? "Remark: "+REMARK[i] : "");
+      const r=homeRec(i), st=r.status;
+      const lvlTag = st==="pending" && r.level==="national" ? ` <span class="pill p-nat">National</span>` : "";
+      set2("st"+i, `<span class="pill ${STAT_CLASS[st]}">${STAT_LABEL[st]}</span>`+lvlTag+
+                   (r.batch ? `<span class="ref">${r.batch}</span>` : ""));
+      const lastNote = r.thread.length ? r.thread[r.thread.length-1] : null;
+      set2("rm"+i,
+        st==="rejected" && r.rejectReason ? "Rejected: "+r.rejectReason :
+        (st==="clarification" && lastNote ? "Admin asks: "+lastNote.text : ""));
       const row=document.getElementById("row"+i);
-      if(row) row.className = (S.schemes[i].excl?"excl ":"") + (st==="pending"?"pending lock":(st==="rejected"?"rejected":""));
+      if(row) row.className = (S.schemes[i].excl?"excl ":"") + (st==="pending"?"pending lock":(st==="rejected"?"rejected":(st==="clarification"?"clar":"")));
       const cb=document.getElementById("s"+i);
       if(cb) cb.checked = SEL.has(i);
     }
@@ -998,14 +1405,355 @@ function refreshFoot(key,T){
 }
 
 /* ---------- approval journey ---------- */
+const GAC_USER = "A. Sharma";
+const ROLE_LABEL = { gac:"GAC Manager", circle:"Circle Admin", national:"National Admin" };
+
 function setRole(r){
   ROLE=r;
-  document.getElementById("adminBtns").hidden = (r!=="admin");
   renderCta();
-  V2ROLE=r;
+  V2ROLE = (r==="gac") ? "user" : "admin";
   const v2ab=document.getElementById("v2adminBtns");
-  if(v2ab){ v2ab.hidden = (r!=="admin"); v2RenderCta(); }
+  if(v2ab){ v2ab.hidden = (r==="gac"); v2RenderCta(); }
+  FILTER_CIRCLE = (r==="national") ? "ALL" : HOME;
+  renderApprovals();
+  refreshBadge();
 }
+
+/* ============================================================
+   APPROVALS PAGE
+   ============================================================ */
+function apprScopeCircles(){
+  if(ROLE==="national") return NAT_ACCESS.slice();
+  return [HOME];
+}
+function visibleCircles(){
+  const sc = apprScopeCircles();
+  if(ROLE==="national" && FILTER_CIRCLE!=="ALL") return sc.filter(c=>c===FILTER_CIRCLE);
+  return sc;
+}
+/* which pending items this role may act on */
+function canAct(r){
+  if(ROLE==="circle")   return r.cid===HOME && r.level==="circle";
+  if(ROLE==="national") return NAT_ACCESS.includes(r.cid) && r.level==="national";
+  return false;
+}
+function queueRecs(){
+  const cs = visibleCircles();
+  const out = [];
+  cs.forEach(cid=>{
+    CDATA[cid].schemes.forEach((s,i)=>{
+      const r = rec(cid,i);
+      if(r && r.status==="pending") out.push(r);
+    });
+  });
+  return out.sort((a,b)=>(a.pendingSince||0)-(b.pendingSince||0));
+}
+function pendingForMe(){ return queueRecs().filter(canAct); }
+
+function setApprCircle(v){ FILTER_CIRCLE=v; ASEL.clear(); renderApprovals(); }
+function setThresh(k,v){
+  THRESH[k]=parseFloat(v)||0;
+  /* relevel anything still pending */
+  Object.values(REC).forEach(r=>{
+    if(r.status!=="pending") return;
+    r.level = needsNational(CDATA[r.cid].schemes[r.idx]) ? "national" : "circle";
+  });
+  renderApprovals(); refreshBadge(); calc();
+}
+
+function refreshBadge(){
+  const b=document.getElementById("apprBadge");
+  if(!b) return;
+  const n = ROLE==="gac" ? 0 : pendingForMe().length;
+  b.hidden = n===0; b.textContent = n;
+}
+
+function renderApprovals(){
+  if(!document.getElementById("page-approvals")) return;
+  const T = computeAll();
+
+  /* header and scope */
+  set("apprTitle", ROLE==="national" ? "Approvals, National" :
+                   (ROLE==="circle" ? "Approvals, Circle" : "Approvals"));
+  const fw=document.getElementById("apprFilterWrap");
+  fw.hidden = ROLE!=="national";
+  if(ROLE==="national"){
+    const sel=document.getElementById("apprCircle");
+    sel.innerHTML = `<option value="ALL">All circles</option>`+
+      NAT_ACCESS.map(c=>{const n=CIRCLES.find(x=>x.id===c).name;
+        return `<option value="${c}"${FILTER_CIRCLE===c?" selected":""}>${n}</option>`;}).join("");
+  }
+  set("apprScope", ROLE==="gac"
+    ? "Switch the role selector to Circle Admin or National Admin to act on pending schemes."
+    : (ROLE==="circle"
+        ? `Circle Admin for ${CIRCLES.find(c=>c.id===HOME).name}. You approve schemes at circle level. Anything above the thresholds goes to National.`
+        : `National Admin with access to ${NAT_ACCESS.length} circles. You approve only schemes escalated to National level.`));
+
+  document.getElementById("rollupSect").hidden = ROLE!=="national";
+  if(ROLE==="national") renderRollup(T);
+
+  renderApprAlert();
+  renderApprCards(T);
+  renderLive(T);
+  renderQueue(T);
+  renderImpact(T);
+  renderApprCta();
+}
+
+function renderApprAlert(){
+  const mine = pendingForMe(), all = queueRecs();
+  const old  = mine.filter(r=>ageDays(r)>=10).length;
+  const box  = document.getElementById("apprAlert");
+  if(ROLE==="gac"){
+    box.innerHTML = `<div class="alertbar calm"><div class="n">\u2013</div>
+      <div><div class="txt">You are viewing as GAC Manager.</div>
+      <div class="sub2">Approval actions are available to Circle Admin and National Admin.</div></div></div>`;
+    return;
+  }
+  if(!mine.length){
+    box.innerHTML = `<div class="alertbar calm"><div class="n">0</div>
+      <div><div class="txt">Nothing waiting on you.</div>
+      <div class="sub2">${all.length} scheme${all.length===1?"":"s"} pending in total, held at the other level.</div></div></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="alertbar"><div class="n">${mine.length}</div>
+    <div><div class="txt"><b>${mine.length} scheme${mine.length===1?"":"s"} need your approval.</b></div>
+    <div class="sub2">${old?`${old} waiting 10 days or more. `:""}Oldest has been pending ${ageDays(mine[0])} day${ageDays(mine[0])===1?"":"s"}.</div></div></div>`;
+}
+
+function renderApprCards(T){
+  const cs = visibleCircles();
+  let pVol=0,aVol=0,pSpend=0,aSpend=0,bud=0;
+  cs.forEach(cid=>{
+    const t=T[cid];
+    pVol+=t.A.pVol; aVol+=t.A.aVol; pSpend+=t.A.pSpend; aSpend+=t.A.aSpend;
+    bud += CDATA[cid].approvedBudget;
+  });
+  bud = cs.length ? bud/cs.length : 0;
+  const pCircle = pVol ? pSpend/pVol : 0;
+  const aCircle = aVol ? aSpend/aVol : 0;
+  const have = aVol>0;
+  const leadCir = have?aCircle:pCircle, leadSp = have?aSpend:pSpend, leadVol = have?aVol:pVol;
+  const gap = leadCir-bud, pGap = pCircle-bud;
+  const pc=(a,b)=> b?(a-b)/b*100:0;
+  const chip=(v,bad=true)=>{
+    const s=Math.abs(v)<0.05?"flat":((v>0)===bad?"up":"dn");
+    const a=Math.abs(v)<0.05?"":(v>0?"\u25b2 ":"\u25bc ");
+    return `<span class="d ${s}">${a}${v>0?"+":""}${v.toFixed(1)}%</span>`;
+  };
+  const scopeTxt = cs.length>1 ? `${cs.length} circles` : CIRCLES.find(c=>c.id===cs[0]).name;
+  document.getElementById("apprCards").innerHTML = `
+    <div class="card ${gap>0?"alert":"okay"}">
+      <div class="lab">Rs/Sub against approved Rs ${inr2(bud)}</div>
+      <div class="val">${gap>0?"+":""}${inr2(gap)}</div>
+      <div class="foot">${have?`Initial ${pGap>0?"+":""}${inr2(pGap)} ${chip(pc(gap,pGap))}`:"Planned basis, no actual yet"}</div></div>
+    <div class="card">
+      <div class="lab">Total spend, ${have?"actual":"planned"}</div>
+      <div class="val">${inr(leadSp)}</div>
+      <div class="foot">${have?`Plan ${inr(pSpend)} ${chip(pc(aSpend,pSpend))}`:scopeTxt}</div></div>
+    <div class="card">
+      <div class="lab">Cost per sub, ${have?"actual":"planned"}</div>
+      <div class="val">${inr2(leadCir)}</div>
+      <div class="foot">${have?`Plan ${inr2(pCircle)} ${chip(pc(aCircle,pCircle))}`:scopeTxt}</div></div>
+    <div class="card">
+      <div class="lab">Projected Gross/MNP</div>
+      <div class="val">${inr(leadVol)}</div>
+      <div class="foot">${have?`Plan ${inr(pVol)} ${chip(pc(aVol,pVol),false)}`:scopeTxt}</div></div>`;
+}
+
+function renderRollup(T){
+  const rows = NAT_ACCESS.map(cid=>{
+    const c=CIRCLES.find(x=>x.id===cid), t=T[cid].A;
+    const live = CDATA[cid].schemes.filter((s,i)=>rec(cid,i).status==="approved").length;
+    const pend = CDATA[cid].schemes.filter((s,i)=>rec(cid,i).status==="pending").length;
+    const bud = CDATA[cid].approvedBudget;
+    const cir = t.aVol ? t.aCircle : t.pCircle;
+    const gap = cir-bud;
+    return {c,live,pend,vol:(t.aVol||t.pVol),cir,bud,gap};
+  });
+  document.getElementById("rollupBody").innerHTML = rows.map(r=>`
+    <tr>
+      <td class="tl"><b>${r.c.name}</b></td>
+      <td class="tl">${r.c.gac}</td>
+      <td>${r.live}</td>
+      <td>${r.pend?`<b>${r.pend}</b>`:"\u2013"}</td>
+      <td>${inr(r.vol)}</td>
+      <td>${inr2(r.cir)}</td>
+      <td>${inr2(r.bud)}</td>
+      <td class="${r.gap>0?"alert":"good"}">${r.gap>0?"+":""}${inr2(r.gap)}</td>
+    </tr>`).join("");
+  const tv=rows.reduce((a,r)=>a+r.vol,0);
+  const tl=rows.reduce((a,r)=>a+r.live,0), tp=rows.reduce((a,r)=>a+r.pend,0);
+  const tb=rows.reduce((a,r)=>a+r.bud,0)/rows.length;
+  const tc=rows.reduce((a,r)=>a+r.cir*r.vol,0)/(tv||1);
+  document.getElementById("rollupFoot").innerHTML = `
+    <tr><td class="tl">All circles</td><td></td><td>${tl}</td><td>${tp||"\u2013"}</td>
+    <td>${inr(tv)}</td><td>${inr2(tc)}</td><td>${inr2(tb)}</td>
+    <td class="${tc-tb>0?"alert":"good"}">${tc-tb>0?"+":""}${inr2(tc-tb)}</td></tr>`;
+}
+
+function renderLive(T){
+  const cs=visibleCircles();
+  const rows=[];
+  cs.forEach(cid=>CDATA[cid].schemes.forEach((s,i)=>{
+    const r=rec(cid,i);
+    if(r.status==="approved") rows.push({r,s,cid});
+  }));
+  set("apprLiveCnt", rows.length+" schemes");
+  document.getElementById("liveBody").innerHTML = rows.map(({r,s,cid})=>`
+    <tr>
+      <td class="tl">${s.name}</td>
+      <td class="tl">${r.circleName}</td>
+      <td class="tl">${r.creator}</td>
+      <td>${inr(s.p_vol)}</td>
+      <td>${s.p_elig}%</td>
+      <td>${inr(s.p_rs)}</td>
+      <td>${inr2(s.p_rsc)}</td>
+      <td class="tl" style="font-size:11px;color:var(--mute)">${fmtDate(new Date(r.validFrom).getTime())} to ${fmtDate(new Date(r.validTo).getTime())}</td>
+      <td class="tl" style="font-size:11px">${r.approvedBy||"\u2013"}<span class="ref">${r.approvedRef||""}${r.approvedOn?" on "+fmtDate(r.approvedOn):""}</span></td>
+    </tr>`).join("") || `<tr><td colspan="9" class="tl" style="color:var(--mute)">No live schemes in this scope.</td></tr>`;
+}
+
+function renderQueue(T){
+  const q=queueRecs();
+  set("apprPendCnt", q.length+" schemes");
+  document.getElementById("queueBody").innerHTML = q.map(r=>{
+    const s=CDATA[r.cid].schemes[r.idx];
+    const d=ageDays(r), act=canAct(r);
+    return `<tr class="pending">
+      <td class="cSel" style="position:static">${act?`<input type="checkbox" id="q_${r.cid}_${r.idx}" onchange="qToggle('${r.cid}',${r.idx},this.checked)">`:""}</td>
+      <td class="tl">${s.name}${act?"":`<span class="ref">held at ${r.level==="national"?"National":"Circle"} level</span>`}</td>
+      <td class="tl">${r.circleName}</td>
+      <td class="tl">${r.creator}</td>
+      <td class="${ageClass(d)}">${d} d</td>
+      <td class="tl"><span class="pill ${r.level==="national"?"p-nat":"p-draft"}">${r.level==="national"?"National":"Circle"}</span></td>
+      <td>${inr(s.p_vol)}</td>
+      <td>${s.p_elig}%</td>
+      <td>${inr(s.p_rs)}</td>
+      <td>${inr2(s.p_rsc)}</td>
+      <td class="tl" style="font-size:11px">${r.batch||"\u2013"}<span class="ref">sent ${fmtDate(r.sentOn)}</span></td>
+      <td class="tl"><button class="linkish" onclick="openAudit('${r.cid}',${r.idx})">History</button></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="12" class="tl" style="color:var(--mute)">Nothing pending in this scope.</td></tr>`;
+  const sa=document.getElementById("qSelAll"); if(sa) sa.checked=false;
+  [...ASEL].forEach(k=>{ const [cid,i]=k.split(":"); const cb=document.getElementById(`q_${cid}_${i}`); if(cb) cb.checked=true; });
+}
+
+function selRecs(){ return [...ASEL].map(k=>REC[k]).filter(r=>r&&r.status==="pending"&&canAct(r)); }
+
+function renderImpact(T){
+  const sel=selRecs(), box=document.getElementById("impactBox");
+  if(!sel.length){ box.innerHTML=""; return; }
+  /* what approving the selection does to each affected circle */
+  const byCircle={};
+  sel.forEach(r=>{ (byCircle[r.cid]=byCircle[r.cid]||[]).push(r.idx); });
+  const lines=Object.keys(byCircle).map(cid=>{
+    const t=T[cid].A, bud=CDATA[cid].approvedBudget;
+    const addVol=byCircle[cid].reduce((a,i)=>a+(CDATA[cid].schemes[i].p_vol||0),0);
+    const addSp =byCircle[cid].reduce((a,i)=>a+(CDATA[cid].schemes[i].p_rs||0),0);
+    const before = t.pVol ? t.pSpend/t.pVol : 0;
+    const after  = (t.pVol+addVol) ? (t.pSpend+addSp)/(t.pVol+addVol) : 0;
+    return { name:CIRCLES.find(c=>c.id===cid).name, before, after, bud,
+             addSp, n:byCircle[cid].length };
+  });
+  box.innerHTML = `<div class="impact">
+    <b>If you approve ${sel.length} selected scheme${sel.length===1?"":"s"}</b>
+    ${lines.map(l=>`
+      <div class="row2">
+        <div><div class="k">${l.name}, ${l.n} scheme${l.n===1?"":"s"}</div>
+             <div class="v">${inr2(l.before)} \u2192 ${inr2(l.after)}</div></div>
+        <div><div class="k">Against budget ${inr2(l.bud)}</div>
+             <div class="v ${l.after-l.bud>0?"v-neg":"v-pos"}">${l.after-l.bud>0?"+":""}${inr2(l.after-l.bud)}</div></div>
+        <div><div class="k">Added spend</div><div class="v">${inr(l.addSp)}</div></div>
+      </div>`).join("")}
+  </div>`;
+}
+
+function renderApprCta(){
+  const n=selRecs().length;
+  ["qApprove","qReject","qClarify"].forEach(id=>{
+    const b=document.getElementById(id); if(b) b.disabled = n===0;
+  });
+  set("qApprove", n?`Approve (${n})`:"Approve");
+  set("qReject",  n?`Reject (${n})`:"Reject");
+  set("qClarify", n?`Ask Clarification (${n})`:"Ask Clarification");
+  const mine=pendingForMe().length, all=queueRecs().length;
+  set("apprMsg", ROLE==="gac"
+    ? "Read only in this role."
+    : `${mine} of ${all} pending scheme${all===1?"":"s"} are yours to action. ${n} selected.`);
+}
+
+function qToggle(cid,i,on){ const k=rk(cid,i); on?ASEL.add(k):ASEL.delete(k); renderApprovals(); }
+function qToggleAll(on){
+  ASEL.clear();
+  if(on) pendingForMe().forEach(r=>ASEL.add(rk(r.cid,r.idx)));
+  renderApprovals();
+}
+
+/* ---------- the three admin actions ---------- */
+let NOTE_MODE=null;
+function apprAct(mode){
+  const sel=selRecs(); if(!sel.length) return;
+  if(mode==="approve"){ doApprove(sel); return; }
+  NOTE_MODE=mode;
+  document.getElementById("noteTitle").textContent =
+    mode==="reject" ? "Reject selected schemes" : "Ask for clarification";
+  document.getElementById("noteSub").textContent =
+    `${sel.length} scheme${sel.length===1?"":"s"} selected.`+
+    (mode==="reject" ? " They will drop out of the flow. The GAC Manager can revive and resubmit them."
+                     : " They go back to the GAC Manager with your note.");
+  document.getElementById("noteLabel").textContent = mode==="reject" ? "Reason for rejection" : "What do you need clarified";
+  document.getElementById("noteText").value="";
+  document.getElementById("noteErr").textContent="";
+  document.getElementById("noteGo").textContent = mode==="reject" ? "Reject" : "Send back";
+  document.getElementById("noteModal").hidden=false;
+}
+function closeNote(){ document.getElementById("noteModal").hidden=true; NOTE_MODE=null; }
+function submitNote(){
+  const txt=document.getElementById("noteText").value.trim();
+  if(!txt){ document.getElementById("noteErr").textContent="A note is required."; return; }
+  const sel=selRecs(), who=ROLE_LABEL[ROLE];
+  sel.forEach(r=>{
+    if(NOTE_MODE==="reject"){
+      r.status="rejected"; r.rejectReason=txt; r.rejectedBy=who;
+      r.rejectedOn=Date.now(); r.pendingSince=null;
+      r.thread.push({ts:Date.now(),actor:who,role:who,text:txt});
+      logAudit(r,who,who,"Rejected",txt);
+    } else {
+      r.status="clarification"; r.pendingSince=null;
+      r.thread.push({ts:Date.now(),actor:who,role:who,text:txt});
+      logAudit(r,who,who,"Clarification Sought",txt);
+    }
+  });
+  const n=sel.length; ASEL.clear(); closeNote();
+  renderApprovals(); refreshBadge(); calc();
+  set("apprMsg", `${n} scheme${n===1?"":"s"} ${NOTE_MODE==="reject"?"rejected":"sent back for clarification"}.`);
+}
+function doApprove(sel){
+  const who=ROLE_LABEL[ROLE], now=Date.now();
+  sel.forEach(r=>{
+    r.status="approved"; r.approvedBy=who; r.approvedOn=now;
+    r.approvedRef=r.batch; r.pendingSince=null;
+    logAudit(r,who,who,"Approved","");
+  });
+  const n=sel.length; ASEL.clear();
+  renderApprovals(); refreshBadge(); calc();
+  set("apprMsg", `${n} scheme${n===1?"":"s"} approved and moved to live.`);
+}
+
+/* ---------- audit modal ---------- */
+function openAudit(cid,i){
+  const r=rec(cid,i), s=CDATA[cid].schemes[i];
+  document.getElementById("auditTitle").textContent = s.name;
+  const items = r.audit.slice().sort((a,b)=>a.ts-b.ts).map(a=>`
+    <div class="t"><div class="who">${a.action}
+      <span class="when">${a.actor}, ${a.role}, ${fmtDate(a.ts)}</span></div>
+      ${a.detail?`<div class="what">${a.detail}</div>`:""}</div>`).join("");
+  document.getElementById("auditBody").innerHTML =
+    `<div class="t"><div class="who">Validity<span class="when">${r.validFrom} to ${r.validTo}</span></div></div>`+items;
+  document.getElementById("auditModal").hidden=false;
+}
+function closeAudit(){ document.getElementById("auditModal").hidden=true; }
 function toggleSel(i,on){ on ? SEL.add(i) : SEL.delete(i); renderCta(); }
 function toggleAll(on){
   SEL.clear();
@@ -1013,26 +1761,140 @@ function toggleAll(on){
   sectionP().forEach(i=>{ const cb=document.getElementById("s"+i); if(cb) cb.checked=on; });
   renderCta();
 }
-const selWith = (...st) => [...SEL].filter(i=>st.includes(STATUS[i]));
+const selWith = (...st) => [...SEL].filter(i=>st.includes(homeRec(i).status));
 
 function renderCta(){
-  const sendable = selWith("draft","rejected");
-  const actionable = selWith("pending");
+  const sendable = selWith("draft","rejected","clarification");
   const sendBtn=document.getElementById("sendBtn");
-  sendBtn.disabled = sendable.length===0;
-  sendBtn.textContent = sendable.length ? `Send for Approval (${sendable.length})` : "Send for Approval";
-  const ap=document.getElementById("apprBtn"), rj=document.getElementById("rejBtn");
-  ap.disabled = actionable.length===0; rj.disabled = actionable.length===0;
-  ap.textContent = actionable.length ? `Approve selected (${actionable.length})` : "Approve selected";
-  rj.textContent = actionable.length ? `Reject selected (${actionable.length})` : "Reject selected";
+  if(sendBtn){
+    sendBtn.disabled = sendable.length===0;
+    sendBtn.textContent = sendable.length ? `Send for Approval (${sendable.length})` : "Send for Approval";
+  }
 
   const p=sectionP();
-  const counts={draft:0,pending:0,rejected:0};
-  p.forEach(i=>counts[STATUS[i]]++);
-  const msg = ROLE==="admin"
-    ? `Circle Admin view. ${counts.pending} pending for approval. Select rows to approve or reject.`
-    : `${counts.draft} draft, ${counts.pending} pending for approval, ${counts.rejected} rejected. Select one or more schemes to send together as a single request.`;
-  set("ctaMsg", msg);
+  const counts={draft:0,pending:0,rejected:0,clarification:0};
+  p.forEach(i=>{ const st=homeRec(i).status; if(counts[st]!==undefined) counts[st]++; });
+
+  const wd=document.getElementById("withdrawBtn");
+  const rv=document.getElementById("reviveBtn");
+  const nWd=selWith("pending").length, nRv=selWith("rejected").length;
+  if(wd){ wd.disabled=nWd===0; wd.textContent = nWd?`Withdraw (${nWd})`:"Withdraw"; }
+  if(rv){ rv.disabled=nRv===0; rv.textContent = nRv?`Revive rejected (${nRv})`:"Revive rejected"; }
+
+  set("ctaMsg", `${counts.draft} draft, ${counts.pending} pending, ${counts.clarification} awaiting your clarification, ${counts.rejected} rejected. Select one or more to send together as a single request.`);
+  renderClarBar();
+}
+
+/* banner listing anything the admin sent back to this GAC Manager */
+function renderClarBar(){
+  const box=document.getElementById("clarBar");
+  if(!box) return;
+  const list=sectionP().filter(i=>homeRec(i).status==="clarification");
+  if(!list.length){ box.innerHTML=""; return; }
+  box.innerHTML = `<div class="clarbar">
+    <b>${list.length} scheme${list.length===1?"":"s"} came back with a query.</b>
+    ${list.map(i=>{
+      const r=homeRec(i), t=r.thread[r.thread.length-1];
+      return `<div style="margin-top:6px">${S.schemes[i].name}
+        <span style="color:var(--mute)">, ${t?t.actor:"Admin"} asks: ${t?t.text:""}</span>
+        <button class="linkish" style="margin-left:6px" onclick="openReply(${i})">Respond and resubmit</button></div>`;
+    }).join("")}
+  </div>`;
+}
+
+/* ---------- withdraw and revive ---------- */
+function withdrawSelected(){
+  const list=selWith("pending"); if(!list.length) return;
+  list.forEach(i=>{
+    const r=homeRec(i);
+    r.status="draft"; r.pendingSince=null; r.batch=null;
+    logAudit(r,GAC_USER,"GAC Manager","Withdrawn","Pulled back before a decision");
+  });
+  SEL.clear(); const sa=document.getElementById("selAll"); if(sa) sa.checked=false;
+  built=false; calc(); renderApprovals(); refreshBadge();
+  set("ctaMsg", `${list.length} scheme${list.length===1?"":"s"} withdrawn and back in draft.`);
+}
+function reviveSelected(){
+  const list=selWith("rejected"); if(!list.length) return;
+  list.forEach(i=>{
+    const r=homeRec(i);
+    r.status="draft"; r.rejectReason=null; r.rejectedBy=null; r.rejectedOn=null; r.batch=null;
+    logAudit(r,GAC_USER,"GAC Manager","Revived","Returned to draft for modification");
+  });
+  SEL.clear(); const sa=document.getElementById("selAll"); if(sa) sa.checked=false;
+  built=false; calc();
+  set("ctaMsg", `${list.length} scheme${list.length===1?"":"s"} revived. Edit the values and send again.`);
+}
+
+/* ---------- respond to a clarification ---------- */
+let REPLY_IDX=null;
+function openReply(i){
+  REPLY_IDX=i;
+  const r=homeRec(i);
+  document.getElementById("replySub").textContent = S.schemes[i].name;
+  document.getElementById("replyThread").innerHTML = r.thread.map(t=>`
+    <div class="t"><div class="who">${t.actor}<span class="when">${t.role}, ${fmtDate(t.ts)}</span></div>
+    <div class="what">${t.text}</div></div>`).join("") || `<div class="what">No notes yet.</div>`;
+  document.getElementById("replyText").value="";
+  document.getElementById("replyErr").textContent="";
+  document.getElementById("replyModal").hidden=false;
+}
+function closeReply(){ document.getElementById("replyModal").hidden=true; REPLY_IDX=null; }
+function submitReply(){
+  const txt=document.getElementById("replyText").value.trim();
+  if(!txt){ document.getElementById("replyErr").textContent="Add a response before resubmitting."; return; }
+  const i=REPLY_IDX, r=homeRec(i), sc=S.schemes[i];
+  batchSeq++;
+  const ref="REQ-"+currentMonth+"-"+String(batchSeq).padStart(2,"0");
+  r.thread.push({ts:Date.now(),actor:GAC_USER,role:"GAC Manager",text:txt});
+  r.status="pending"; r.batch=ref; r.sentOn=Date.now(); r.pendingSince=r.sentOn;
+  r.level = needsNational(sc) ? "national" : "circle";
+  logAudit(r,GAC_USER,"GAC Manager","Resubmitted after clarification",ref);
+  closeReply(); built=false; calc(); renderApprovals(); refreshBadge();
+  set("ctaMsg", `${sc.name} resubmitted as ${ref}.`);
+}
+
+/* ---------- create a scheme on the GAC dashboard ---------- */
+function gacOpenCreate(){
+  const b=monthBounds(currentMonth);
+  ["gs-name","gs-desc","gs-vol","gs-elig","gs-rsmn"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("gs-from").value=b.from;
+  document.getElementById("gs-to").value=b.to;
+  document.getElementById("gs-err").textContent="";
+  document.getElementById("gacModal").hidden=false;
+}
+function gacCloseCreate(){ document.getElementById("gacModal").hidden=true; }
+function gacCreateScheme(){
+  const g=id=>document.getElementById(id).value.trim();
+  const name=g("gs-name"), desc=g("gs-desc");
+  const volR=g("gs-vol"), eligR=g("gs-elig"), rsR=g("gs-rsmn");
+  const from=g("gs-from"), to=g("gs-to");
+  const err=document.getElementById("gs-err");
+  if(!name){ err.textContent="Scheme Name is required."; return; }
+  if(S.schemes.some(s=>s.name.toLowerCase()===name.toLowerCase())){
+    err.textContent="A scheme with this name already exists."; return; }
+  if(eligR===""){ err.textContent="Eligible % is required."; return; }
+  const elig=parseFloat(eligR);
+  if(isNaN(elig)||elig<=0||elig>100){ err.textContent="Eligible % must be between 1 and 100."; return; }
+  let vol=null;
+  if(volR!==""){ vol=parseFloat(volR); if(isNaN(vol)||vol<0){ err.textContent="Gross/MNP must be a positive number, or blank."; return; } }
+  let rs=0;
+  if(rsR!==""){ rs=parseFloat(rsR); if(isNaN(rs)||rs<0){ err.textContent="Rs Mn must be a positive number, or blank."; return; } }
+  if(from && to && from>to){ err.textContent="Valid from cannot be after Valid to."; return; }
+
+  S.schemes.push({ name, details:desc||"No description provided.",
+    p_vol:vol, p_elig:elig, p_rsmn:rs,
+    a_vol:null, a_elig:elig, a_rsmn:0,
+    act:[0,0,0,0,0,0], max:[0,0,0,0,0,0] });
+  const i=S.schemes.length-1;
+  const r=newRec(HOME,i,"draft");
+  r.creator=GAC_USER;
+  if(from) r.validFrom=from;
+  if(to)   r.validTo=to;
+  logAudit(r,GAC_USER,"GAC Manager","Created","");
+  REC[rk(HOME,i)]=r;
+  gacCloseCreate(); built=false; calc(); renderApprovals();
+  set("ctaMsg", `"${name}" created and sitting in Not yet approved.`);
 }
 
 function nextBatch(){
@@ -1044,34 +1906,23 @@ function sendForApproval(){
   const list=selWith("draft","rejected");
   if(!list.length) return;
   const ref=nextBatch();
-  list.forEach(i=>{ STATUS[i]="pending"; BATCH[i]=ref; delete REMARK[i]; });
+  list.forEach(i=>{
+    const r=homeRec(i), sc=S.schemes[i];
+    r.status="pending"; r.batch=ref; r.sentOn=Date.now(); r.pendingSince=r.sentOn;
+    r.level = needsNational(sc) ? "national" : "circle";
+    r.rejectReason=null; r.rejectedBy=null; r.rejectedOn=null;
+    logAudit(r, GAC_USER, "GAC Manager", "Sent for Approval",
+      ref+", "+(r.level==="national"?"National level":"Circle level"));
+  });
   SEL.clear(); const sa=document.getElementById("selAll"); if(sa) sa.checked=false;
   built=false; calc();
   set("ctaMsg", `${list.length} scheme${list.length>1?"s":""} sent for approval as ${ref}.`);
 }
 
-function adminAct(action){
-  const list=selWith("pending");
-  if(!list.length) return;
-  let remark="";
-  if(action==="rejected"){
-    remark = (window.prompt("Reason for rejection")||"").trim();
-    if(!remark) return;
-  }
-  list.forEach(i=>{
-    STATUS[i]=action;
-    if(action==="rejected"){ REMARK[i]=remark; }
-    else { delete REMARK[i]; NEWAPP.unshift(i); }
-  });
-  SEL.clear(); const sa=document.getElementById("selAll"); if(sa) sa.checked=false;
-  built=false; calc();
-  set("ctaMsg", `${list.length} scheme${list.length>1?"s":""} ${action==="approved"?"approved and moved to Section 1":"rejected and returned for edit"}.`);
-}
-
 function setBudget(v){ S.approvedBudget=parseFloat(v)||0; calc(); }
 function setBench(v){ S.benchmark=parseFloat(v)||0; calc(); }
 function setVal(i,k,v){
-  if(STATUS[i]==="pending") return;
+  if(homeRec(i).status==="pending") return;
   const s=S.schemes[i];
   if(k==="p_ovr"){
     const t=String(v).trim();
@@ -1144,11 +1995,14 @@ function toggleDesc(){
 
 function showPage(p){
   document.getElementById("page-dashboard").hidden = p!=="dashboard";
+  document.getElementById("page-approvals").hidden = p!=="approvals";
   document.getElementById("page-guide").hidden = p!=="guide";
   document.getElementById("page-v2").hidden = p!=="v2";
   document.getElementById("page-actuals").hidden = p!=="actuals";
   document.getElementById("tab-dashboard").className = p==="dashboard"?"on":"";
+  document.getElementById("tab-approvals").className = p==="approvals"?"on":"";
   document.getElementById("tab-guide").className = p==="guide"?"on":"";
+  if(p==="approvals") renderApprovals();
   document.getElementById("tab-v2").className = p==="v2"?"on":"";
   document.getElementById("tab-actuals").className = p==="actuals"?"on":"";
   if(p==="v2" && !v2Built){ v2Init(); v2Built=true; }
@@ -1158,11 +2012,10 @@ function showPage(p){
 }
 
 function resetAll(){
-  S=monthData(currentMonth); built=false;
+  buildAllCircles(); initRecords(); built=false;
   document.getElementById("bench").value=S.benchmark;
-  initStatus();
   const sa=document.getElementById("selAll"); if(sa) sa.checked=false;
-  calc();
+  calc(); renderApprovals(); refreshBadge();
 }
 
 function exportExcel(){
@@ -1172,7 +2025,7 @@ function exportExcel(){
     "Gross/MNP per Scheme","Eligible %","Eligible Gross/MNP","Rate/Eligible Sub","Rs Mn","Rs/Sub this Scheme","Rs/Sub for Circle",
     "Gross/MNP per Scheme","Eligible %","Eligible Gross/MNP","Rate/Eligible Sub","Rs Mn","Rs/Sub this Scheme","Rs/Sub for Circle",
     ...FLEETS,...FLEETS];
-  const rows=S.schemes.map((s,i)=>[s.name,STAT_LABEL[STATUS[i]],s.details,
+  const rows=S.schemes.map((s,i)=>[s.name,STAT_LABEL[homeRec(i).status],s.details,
     s.p_vol,s.p_elig/100,Math.round(s.p_eg),s.p_rate,Math.round(s.p_rs),Math.round(s.p_rss),Math.round(s.p_rsc),
     s.a_vol,s.a_elig/100,Math.round(s.a_eg),s.a_rate,Math.round(s.a_rs),Math.round(s.a_rss),Math.round(s.a_rsc),
     ...s.act,...s.max]);
@@ -1325,7 +2178,7 @@ function v2BuildSection(key){
          <td class="cName2">${s.name}</td>
          <td class="cStat" id="v2st${i}"></td>
          <td class="cDesc">${s.details}</td>`
-      : `<td class="cName">${s.name}</td><td class="cDesc">${s.details}</td>`;
+      : `<td class="cName">${s.name}<span class="ref" id="ap${i}"></span></td><td class="cDesc">${s.details}</td>`;
     const fleet = key==="A"
       ? FLEETS.map((f,k)=>`<td${k===0?' class="grp"':''}>\u2013</td>`).join("")
       : "";
@@ -1588,8 +2441,13 @@ function v2SetActual(i,k,v){
 
 <script>
 buildMonthSelect();
-initStatus();
+buildAllCircles();
+initRecords();
+set("gacCircle", CIRCLES.find(c=>c.id===HOME).name);
+set("gacUser", GAC_USER);
 calc();
+renderApprovals();
+refreshBadge();
 </script>
 </body>
 </html>
